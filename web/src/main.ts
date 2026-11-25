@@ -93,9 +93,34 @@ requestAnimationFrame(frame);
 
 // ---------- Controls ----------
 
+// ---------- OLED mode ----------
+// Pure black screen; artwork, title and controls appear on tap and fade out again.
+
+const OLED_KEY = 'nowlyrics.oled';
+const oledButton = $<HTMLButtonElement>('[data-action="oled"]');
+
+function setOled(on: boolean) {
+  document.documentElement.classList.toggle('oled', on);
+  oledButton.setAttribute('aria-pressed', String(on));
+  try {
+    localStorage.setItem(OLED_KEY, on ? '1' : '0');
+  } catch {
+    /* storage unavailable: mode just won't persist */
+  }
+}
+
+const isOled = () => document.documentElement.classList.contains('oled');
+
+try {
+  setOled(localStorage.getItem(OLED_KEY) === '1');
+} catch {
+  setOled(false);
+}
+
 const actions: Record<string, () => void> = {
   earlier: () => (clock.nudge(-100), showOffset()),
   later: () => (clock.nudge(100), showOffset()),
+  oled: () => setOled(!isOled()),
   play: () => bridge.togglePlay(),
   fullscreen: () => bridge.toggleFullscreen?.(),
   exit: () => bridge.exit?.(),
@@ -114,6 +139,7 @@ window.addEventListener('keydown', (e) => {
     ']': 'later',
     f: 'fullscreen',
     F11: 'fullscreen',
+    o: 'oled',
     Escape: 'exit',
   };
   const action = map[e.key];
@@ -123,17 +149,42 @@ window.addEventListener('keydown', (e) => {
   wake();
 });
 
-// Hide the controls and cursor after 3s without input.
+// Hide the controls and cursor after a few seconds without input
+// (in OLED mode this also hides the artwork and song info).
+const IDLE_MS = 3000;
+const OLED_REVEAL_MS = 5000;
 let idleTimer: number | undefined;
 function wake() {
   app.classList.remove('idle');
   clearTimeout(idleTimer);
-  idleTimer = window.setTimeout(() => app.classList.add('idle'), 3000);
+  idleTimer = window.setTimeout(() => app.classList.add('idle'), isOled() ? OLED_REVEAL_MS : IDLE_MS);
 }
 for (const ev of ['pointermove', 'pointerdown', 'touchstart']) {
   window.addEventListener(ev, wake, { passive: true });
 }
 wake();
+
+// In OLED mode a tap on the dark screen should only reveal the UI, not seek to the lyric
+// line under the finger. Remember whether the screen was asleep when the tap began
+// (capture phase, before wake() runs) and swallow that tap's click.
+let tapWasReveal = false;
+window.addEventListener(
+  'pointerdown',
+  () => {
+    tapWasReveal = isOled() && app.classList.contains('idle');
+  },
+  { capture: true },
+);
+window.addEventListener(
+  'click',
+  (e) => {
+    if (!tapWasReveal) return;
+    tapWasReveal = false;
+    e.stopPropagation();
+    e.preventDefault();
+  },
+  { capture: true },
+);
 
 // ---------- Boot ----------
 
