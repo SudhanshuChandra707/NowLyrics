@@ -1,5 +1,5 @@
 /**
- * "Focus" layout for OLED mode when the UI is asleep.
+ * "Focus" layout for full-screen lyrics when the UI is asleep.
  *
  * Landscape: the lyrics grow to fill the whole screen. The column widens to full width and the
  * font scales by the same ratio, so lines wrap the same way. The current line is re-centred

@@ -102,9 +102,11 @@ const frame = () => {
 // ---------- Settings ----------
 
 let settings: Settings = loadSettings();
-const isOled = () => settings.oled;
+/** Full-screen lyrics: artwork and controls hide when idle; taps on empty space toggle them. */
+const isFullscreen = () => settings.fullscreen;
 const settingsPanel = $<HTMLElement>('#settings');
 const gearButton = $<HTMLButtonElement>('[data-action="open-settings"]');
+const moodsMaster = $<HTMLInputElement>('input[data-master="moods"]');
 
 function applySettings(next: Settings) {
   const prev = settings;
@@ -113,18 +115,27 @@ function applySettings(next: Settings) {
 
   const html = document.documentElement;
   html.classList.toggle('oled', next.oled);
+  html.classList.toggle('fullscreen', next.fullscreen);
   html.style.setProperty('--text-scale', String(TEXT_SCALE[next.textSize]));
   lyrics.setOptions({ blur: next.blur, hidePlayed: next.hidePlayed, moods: moodsOf(next) });
 
   for (const input of settingsPanel.querySelectorAll<HTMLInputElement>('input[data-setting]')) {
     input.checked = Boolean(next[input.dataset.setting as keyof Settings]);
   }
+  // "All moods": on when every mood is on, half-on (indeterminate) when only some are.
+  const moods = Object.values(moodsOf(next));
+  const allOn = moods.every(Boolean);
+  moodsMaster.checked = allOn;
+  moodsMaster.indeterminate = !allOn && moods.some(Boolean);
   for (const b of settingsPanel.querySelectorAll<HTMLElement>('[data-action="text-size"]')) {
     b.setAttribute('aria-checked', String(b.dataset.value === next.textSize));
   }
 
+  // Leaving full-screen mode: bring the artwork back (and shrink zoomed lyrics) right away.
+  if (prev.fullscreen !== next.fullscreen) wake();
+
   // Lyrics area or text size changed: settle the current line into its new spot.
-  if (prev.oled !== next.oled || prev.textSize !== next.textSize) {
+  if (prev.fullscreen !== next.fullscreen || prev.textSize !== next.textSize) {
     requestAnimationFrame(() => focus.recenter(true));
   }
 }
@@ -152,6 +163,12 @@ function closeSettings() {
 
 settingsPanel.addEventListener('change', (e) => {
   const input = e.target as HTMLInputElement;
+  if (input.dataset.master === 'moods') {
+    // From "some on" a click lands on checked=true, so it turns everything on first.
+    const on = input.checked;
+    applySettings({ ...settings, fisheye: on, drop: on, focus: on, wave: on });
+    return;
+  }
   const key = input.dataset.setting as keyof Settings | undefined;
   if (key) applySettings({ ...settings, [key]: input.checked });
 });
@@ -206,15 +223,15 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Hide the controls and cursor after a few seconds without input
-// (in OLED mode this also hides the artwork and song info).
+// (with full-screen lyrics on, this also hides the artwork and song info).
 const IDLE_MS = 3000;
-const OLED_REVEAL_MS = 5000;
+const FULLSCREEN_REVEAL_MS = 5000;
 const portraitLayout = matchMedia('(orientation: portrait), (max-width: 560px)');
 const focus = new FocusLayout(app, $('.lyrics-pane'), $('.lyrics-host'));
 
-/** OLED + asleep + two-column layout: let the lyrics take over the screen. */
+/** Full screen + asleep + two-column layout: let the lyrics take over the screen. */
 const shouldExpand = () =>
-  isOled() && app.classList.contains('idle') && !portraitLayout.matches && app.dataset.state === 'playing';
+  isFullscreen() && app.classList.contains('idle') && !portraitLayout.matches && app.dataset.state === 'playing';
 
 let idleTimer: number | undefined;
 function goIdle() {
@@ -226,7 +243,7 @@ function wake() {
   app.classList.remove('idle');
   focus.setExpanded(false);
   clearTimeout(idleTimer);
-  idleTimer = window.setTimeout(goIdle, isOled() ? OLED_REVEAL_MS : IDLE_MS);
+  idleTimer = window.setTimeout(goIdle, isFullscreen() ? FULLSCREEN_REVEAL_MS : IDLE_MS);
 }
 
 // Portrait: the lyrics slide up by exactly the header's height when it hides.
@@ -255,17 +272,17 @@ window.addEventListener(
   { passive: true },
 );
 
-// Normal mode: any touch shows the controls (and lyric taps still seek).
+// Not full screen: any touch shows the controls (and lyric taps still seek).
 window.addEventListener(
   'pointerdown',
   () => {
-    if (!isOled()) wake();
+    if (!isFullscreen()) wake();
   },
   { passive: true },
 );
 wake();
 
-// OLED mode:
+// Full-screen lyrics:
 // - tap a lyric line: jump the song to it, and leave the UI as it is;
 // - tap empty space: toggle full screen (show / hide the artwork and controls);
 // - buttons work as usual.
@@ -276,7 +293,7 @@ const pathHas = (e: Event, selector: string) =>
 window.addEventListener(
   'click',
   (e) => {
-    if (!isOled()) return;
+    if (!isFullscreen()) return;
     if (pathHas(e, 'button, [data-action], a, select, input, label, .settings')) {
       wake(); // a control: keep the UI up while it's being used
       return;

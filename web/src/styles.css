@@ -25,6 +25,13 @@
   box-sizing: border-box;
 }
 
+/* Registered so it can transition (used by the full-screen portrait slide). */
+@property --fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 html,
 body {
   margin: 0;
@@ -329,29 +336,28 @@ body {
     grid-column: 1;
   }
 
-  /* OLED: when the header hides, the lyrics glide up into its space (transform only, no
-     re-layout). The pane is a header-height taller so the bottom fills in as it rises; a
-     black gradient at the screen's bottom edge replaces the pane's own bottom fade. */
-  html.oled .lyrics-pane {
+  /* Full-screen lyrics: when the header hides, the lyrics glide up into its space (transform
+     only, no re-layout). The pane is a header-height taller so the bottom fills in as it rises.
+     Its bottom fade is placed at the screen's bottom edge via --fade-bottom, which animates in
+     step with the slide, so it works on the black OLED background and on the artwork alike. */
+  html.fullscreen .lyrics-pane {
+    --fade-bottom: var(--now-h, 0px);
     height: calc(100% + var(--now-h, 0px));
-    mask-image: linear-gradient(180deg, transparent 0%, black 7%);
-    transition: transform 0.75s cubic-bezier(0.32, 0.72, 0, 1);
+    mask-image: linear-gradient(
+      180deg,
+      transparent 0%,
+      black 7%,
+      black calc(100% - var(--fade-bottom) - 11%),
+      transparent calc(100% - var(--fade-bottom))
+    );
+    transition:
+      transform 0.75s cubic-bezier(0.32, 0.72, 0, 1),
+      --fade-bottom 0.75s cubic-bezier(0.32, 0.72, 0, 1);
   }
 
-  html.oled #app.idle .lyrics-pane {
+  html.fullscreen #app.idle .lyrics-pane {
+    --fade-bottom: 0px;
     transform: translateY(calc(-1 * var(--now-h, 0px)));
-  }
-
-  html.oled #app::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 12%;
-    background: linear-gradient(180deg, rgb(0 0 0 / 0), #000);
-    pointer-events: none;
-    z-index: 1;
   }
 
   .cover-wrap {
@@ -529,9 +535,10 @@ html:not(.host-windows) .host-windows {
   display: none;
 }
 
-/* ---------- OLED mode ---------- */
-/* Pure black (pixels off on OLED panels). Artwork, song info and controls appear on tap
-   and fade with the controls' idle timer; lyrics stay put so nothing reflows. */
+/* ---------- OLED mode & full-screen lyrics ---------- */
+/* OLED: pure black (pixels off on OLED panels).
+   Full-screen lyrics (html.fullscreen, either background): artwork and song info fade out
+   with the controls' idle timer and come back on tap. */
 
 html.oled,
 html.oled body,
@@ -554,12 +561,12 @@ html.oled .backdrop-art {
   transition: opacity 0.5s ease;
 }
 
-html.oled #app.idle .now {
+html.fullscreen #app.idle .now {
   opacity: 0;
   pointer-events: none;
 }
 
-/* OLED + asleep in the two-column layout: lyrics take the whole screen, larger, with the
+/* Full screen + asleep in the two-column layout: lyrics take the whole screen, larger, with the
    current line about a third of the way down. focusLayout.ts sets --focus-* (the sizes in use
    before growing) and --lyric-zoom, and animates the change. am-lyrics switches between
    compact / regular / wide sizes by its own width, so all three are overridden together. */
@@ -770,6 +777,19 @@ html.oled .settings {
 
 .switch:checked {
   background: #34c759;
+}
+
+/* "All moods" when only some moods are on: half-filled track, knob in the middle. */
+.switch:indeterminate {
+  background: linear-gradient(90deg, #34c759 50%, rgb(255 255 255 / 0.18) 50%);
+}
+
+.switch:indeterminate::after {
+  transform: translateX(10px);
+}
+
+.row-master .row-title {
+  font-weight: 700;
 }
 
 .switch:checked::after {

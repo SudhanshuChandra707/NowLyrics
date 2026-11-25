@@ -2,8 +2,10 @@
 export type TextSize = 'small' | 'default' | 'large';
 
 export interface Settings {
-  /** Pure black background; artwork and controls only on tap. */
+  /** Pure black background. */
   oled: boolean;
+  /** Artwork and controls hide after a few seconds and the lyrics take over; taps toggle them. */
+  fullscreen: boolean;
   /** Moods: word animations for the line being sung (combinable). */
   fisheye: boolean;
   drop: boolean;
@@ -23,6 +25,7 @@ const LEGACY_OLED_KEY = 'nowlyrics.oled';
 
 const DEFAULTS: Settings = {
   oled: false,
+  fullscreen: false,
   fisheye: false,
   drop: false,
   focus: false,
@@ -35,9 +38,14 @@ const DEFAULTS: Settings = {
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Settings>) };
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<Settings>;
+      // Full screen used to be part of OLED mode: keep it on for people who had OLED on.
+      return { ...DEFAULTS, fullscreen: saved.oled ?? false, ...saved };
+    }
     // Carry over the OLED switch from before the sidebar existed.
-    return { ...DEFAULTS, oled: localStorage.getItem(LEGACY_OLED_KEY) === '1' };
+    const oled = localStorage.getItem(LEGACY_OLED_KEY) === '1';
+    return { ...DEFAULTS, oled, fullscreen: oled };
   } catch {
     return { ...DEFAULTS };
   }

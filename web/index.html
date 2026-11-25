@@ -88,9 +88,19 @@
           <label class="row">
             <span class="row-text">
               <span class="row-title">OLED mode</span>
-              <span class="row-sub">Pure black screen. Tap to show artwork and controls, tap again to hide.</span>
+              <span class="row-sub">Pure black background.</span>
             </span>
             <input type="checkbox" role="switch" class="switch" data-setting="oled" />
+          </label>
+          <label class="row">
+            <span class="row-text">
+              <span class="row-title">Full-screen lyrics</span>
+              <span class="row-sub">
+                Artwork and controls hide after a few seconds and the lyrics take over. Tap empty space to show
+                or hide them. Turn off to keep the artwork on screen.
+              </span>
+            </span>
+            <input type="checkbox" role="switch" class="switch" data-setting="fullscreen" />
           </label>
           <label class="row">
             <span class="row-text">
@@ -110,6 +120,13 @@
 
         <section class="group">
           <h3>Moods</h3>
+          <label class="row row-master">
+            <span class="row-text">
+              <span class="row-title">All moods</span>
+              <span class="row-sub">Turn every mood on or off at once.</span>
+            </span>
+            <input type="checkbox" role="switch" class="switch" data-master="moods" aria-label="All moods" />
+          </label>
           <label class="row">
             <span class="row-text">
               <span class="row-title">Fisheye</span>
@@ -138,7 +155,7 @@
             </span>
             <input type="checkbox" role="switch" class="switch" data-setting="wave" />
           </label>
-          <p class="group-note">Moods can be combined.</p>
+          <p class="group-note">Moods can be combined: switch on any mix.</p>
         </section>
 
         <section class="group">
