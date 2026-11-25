@@ -191,32 +191,51 @@ window.addEventListener('resize', () => {
   focus.setExpanded(false, false);
   if (shouldExpand()) focus.setExpanded(true, false);
 });
-for (const ev of ['pointermove', 'pointerdown', 'touchstart']) {
+// After a tap hides the UI, ignore the pointer moves that trail it so it doesn't pop back.
+let ignoreMovesUntil = 0;
+window.addEventListener('pointermove', () => {
+  if (performance.now() >= ignoreMovesUntil) wake();
+}, { passive: true });
+for (const ev of ['pointerdown', 'touchstart']) {
   window.addEventListener(ev, wake, { passive: true });
 }
 wake();
 
-// In OLED mode a tap on the dark screen should only reveal the UI, not seek to the lyric
-// line under the finger. Remember whether the screen was asleep when the tap began
-// (capture phase, before wake() runs) and swallow that tap's click.
-let tapWasReveal = false;
+// OLED mode: a tap toggles the artwork and controls. Tap on the dark screen to show them,
+// tap again (anywhere but a button) to hide them. Lyric taps never seek here; they would
+// fight with the toggle since lyrics cover most of the screen.
+let tapStartedAsleep = false;
 window.addEventListener(
   'pointerdown',
   () => {
-    tapWasReveal = isOled() && app.classList.contains('idle');
+    // Capture phase: runs before wake() clears the idle state.
+    tapStartedAsleep = app.classList.contains('idle');
   },
   { capture: true },
 );
 window.addEventListener(
   'click',
   (e) => {
-    if (!tapWasReveal) return;
-    tapWasReveal = false;
+    if (!isOled()) return;
+    // composedPath() reaches inside am-lyrics' shadow DOM (its translate / source buttons).
+    // Only real controls count: lyric lines carry role="button" but must toggle, not seek.
+    const onButton = e
+      .composedPath()
+      .some((n) => n instanceof Element && n.matches('button, [data-action], a, select, input'));
+    if (onButton) return; // controls keep working; wake() already restarted the timer
     e.stopPropagation();
     e.preventDefault();
+    if (tapStartedAsleep) return; // this tap revealed the UI
+    hideNow();
   },
   { capture: true },
 );
+
+function hideNow() {
+  clearTimeout(idleTimer);
+  ignoreMovesUntil = performance.now() + 700;
+  goIdle();
+}
 
 // ---------- Boot ----------
 
