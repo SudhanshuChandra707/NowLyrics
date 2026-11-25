@@ -715,6 +715,12 @@ html.oled .settings {
   border-radius: 0 0 14px 14px;
 }
 
+.group-note {
+  margin: 8px 4px 0;
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+}
+
 .row-text {
   flex: 1;
   min-width: 0;

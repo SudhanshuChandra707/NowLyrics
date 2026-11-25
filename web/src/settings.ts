@@ -4,8 +4,11 @@ export type TextSize = 'small' | 'default' | 'large';
 export interface Settings {
   /** Pure black background; artwork and controls only on tap. */
   oled: boolean;
-  /** Magnify the word being sung. */
+  /** Moods: word animations for the line being sung (combinable). */
   fisheye: boolean;
+  drop: boolean;
+  focus: boolean;
+  wave: boolean;
   /** Blur lines further from the current one (am-lyrics default). */
   blur: boolean;
   /** Hide lines that have already been sung. */
@@ -21,6 +24,9 @@ const LEGACY_OLED_KEY = 'nowlyrics.oled';
 const DEFAULTS: Settings = {
   oled: false,
   fisheye: false,
+  drop: false,
+  focus: false,
+  wave: false,
   blur: true,
   hidePlayed: false,
   textSize: 'default',

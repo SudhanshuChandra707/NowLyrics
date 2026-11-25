@@ -1,5 +1,6 @@
 import '@uimaxbai/am-lyrics/am-lyrics.js';
 import type { NowPlaying } from './bridge/types';
+import { anyMood, type Moods } from './wordMotion';
 
 type AmLyricsElement = HTMLElement & {
   currentTime: number;
@@ -50,16 +51,26 @@ const FULLSCREEN_TWEAKS = `
   .no-lyrics {
     opacity: 0.55;
   }
-  /* Fisheye: grow words from just below their middle so they swell upward like a lens. */
-  :host(.fisheye) .lyrics-word {
+  /* Moods (see wordMotion.ts). Words grow from just below their middle, like a lens. */
+  :host(.moods) .lyrics-word {
     transform-origin: 50% 70%;
+  }
+  /* Focus: other lines sink toward black the further they are from the one being sung. */
+  :host(.mood-focus) .lyrics-line:not(.active) {
+    opacity: 0.03 !important;
+  }
+  :host(.mood-focus) .lyrics-line:not(.active)[data-focus-distance='1'] {
+    opacity: 0.16 !important;
+  }
+  :host(.mood-focus) .lyrics-line:not(.active)[data-focus-distance='2'] {
+    opacity: 0.07 !important;
   }
 `;
 
 export interface LyricsOptions {
   blur: boolean;
   hidePlayed: boolean;
-  fisheye: boolean;
+  moods: Moods;
 }
 
 /** Owns the <am-lyrics> element: one fresh element per track so it fetches exactly once. */
@@ -67,7 +78,11 @@ export class LyricsView {
   private el: AmLyricsElement | null = null;
   private trackKey: string | null = null;
   private pending: number | undefined;
-  private options: LyricsOptions = { blur: true, hidePlayed: false, fisheye: false };
+  private options: LyricsOptions = {
+    blur: true,
+    hidePlayed: false,
+    moods: { fisheye: false, drop: false, focus: false, wave: false },
+  };
 
   /** The live <am-lyrics> element, if one is mounted. */
   get element(): HTMLElement | null {
@@ -136,7 +151,8 @@ export class LyricsView {
 function applyOptions(el: HTMLElement, o: LyricsOptions) {
   el.toggleAttribute('no-blur', !o.blur);
   el.toggleAttribute('hide-played-lines', o.hidePlayed);
-  el.classList.toggle('fisheye', o.fisheye);
+  el.classList.toggle('moods', anyMood(o.moods));
+  el.classList.toggle('mood-focus', o.moods.focus);
 }
 
 function injectTweaks(el: HTMLElement) {

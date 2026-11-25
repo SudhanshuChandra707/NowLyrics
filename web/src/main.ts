@@ -6,11 +6,11 @@ import { createMockBridge } from './bridge/mock';
 import type { Bridge, NowPlaying } from './bridge/types';
 import { createWindowsBridge, isWindowsHost } from './bridge/windows';
 import { PlaybackClock } from './clock';
-import { Fisheye } from './fisheye';
 import { FocusLayout } from './focusLayout';
 import { LyricsView } from './lyricsView';
 import { normalize } from './normalize';
 import { loadSettings, saveSettings, TEXT_SCALE, type Settings, type TextSize } from './settings';
+import { WordMotion, type Moods } from './wordMotion';
 
 const $ = <T extends Element>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -87,13 +87,15 @@ function showOffset() {
   offsetEl.textContent = `${s > 0 ? '+' : ''}${s.toFixed(1)}s`;
 }
 
-const fisheye = new Fisheye();
+const wordMotion = new WordMotion();
+const NO_MOODS: Moods = { fisheye: false, drop: false, focus: false, wave: false };
+const moodsOf = (s: Settings): Moods => ({ fisheye: s.fisheye, drop: s.drop, focus: s.focus, wave: s.wave });
 
 // Per-frame position feed.
 const frame = () => {
   const t = clock.now();
   if (current) lyrics.tick(t);
-  fisheye.tick(lyrics.element, t, settings.fisheye && !!current);
+  wordMotion.tick(lyrics.element, t, current ? moodsOf(settings) : NO_MOODS);
   requestAnimationFrame(frame);
 };
 
@@ -112,7 +114,7 @@ function applySettings(next: Settings) {
   const html = document.documentElement;
   html.classList.toggle('oled', next.oled);
   html.style.setProperty('--text-scale', String(TEXT_SCALE[next.textSize]));
-  lyrics.setOptions({ blur: next.blur, hidePlayed: next.hidePlayed, fisheye: next.fisheye });
+  lyrics.setOptions({ blur: next.blur, hidePlayed: next.hidePlayed, moods: moodsOf(next) });
 
   for (const input of settingsPanel.querySelectorAll<HTMLInputElement>('input[data-setting]')) {
     input.checked = Boolean(next[input.dataset.setting as keyof Settings]);
