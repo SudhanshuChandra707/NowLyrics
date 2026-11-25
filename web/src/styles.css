@@ -11,7 +11,14 @@
   --ink-dim: rgb(246 244 239 / 0.62);
   --ink-faint: rgb(246 244 239 / 0.38);
   --chrome-bg: rgb(20 22 28 / 0.55);
-  --gutter: clamp(16px, 4vw, 64px);
+  --gutter: clamp(24px, 4vw, 64px);
+
+  /* Notch / cutout / gesture-bar insets. Capacitor injects --safe-area-inset-* on Android
+     WebViews where env() reports 0; take whichever is larger. */
+  --sa-top: max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px));
+  --sa-right: max(env(safe-area-inset-right), var(--safe-area-inset-right, 0px));
+  --sa-bottom: max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px));
+  --sa-left: max(env(safe-area-inset-left), var(--safe-area-inset-left, 0px));
 }
 
 * {
@@ -36,8 +43,7 @@ body {
   inset: 0;
   isolation: isolate;
   overflow: hidden;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+  padding: var(--sa-top) var(--sa-right) var(--sa-bottom) var(--sa-left);
 }
 
 #app.idle {
@@ -114,9 +120,11 @@ body {
 /* ---------- Layout ---------- */
 
 .stage {
+  --pad-y: clamp(24px, 6vh, 64px);
   height: 100%;
   display: grid;
-  grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr);
+  /* minmax(0, …) so a long unbreakable line (e.g. a nowrap artist list) can't widen a column. */
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   align-items: center;
   gap: clamp(24px, 5vw, 96px);
   padding: 0 var(--gutter);
@@ -129,11 +137,16 @@ body {
 }
 
 .now {
+  /* Height of the title/artist/source block under the cover. */
+  --meta-h: 150px;
   display: flex;
   flex-direction: column;
   gap: 24px;
   justify-self: center;
-  width: min(100%, 440px);
+  min-width: 0;
+  /* The cover is square, so cap its width by the height left after the text and margins. */
+  width: min(100%, 440px, calc(100vh - 2 * var(--pad-y) - var(--meta-h)));
+  width: min(100%, 440px, calc(100dvh - var(--sa-top) - var(--sa-bottom) - 2 * var(--pad-y) - var(--meta-h)));
 }
 
 .cover-wrap {
@@ -211,6 +224,8 @@ body {
   display: block;
   height: 100%;
   width: 100%;
+  max-width: 100%;
+  overflow: hidden;
   background: transparent !important;
   font-family: var(--font-family);
   isolation: isolate;
@@ -235,14 +250,48 @@ body {
   }
 }
 
-/* Portrait / phone: small header on top, lyrics below (Monochrome's max-width: 768px rules). */
-@media (max-width: 768px), (orientation: portrait) {
+/* Phone held sideways: little height, so a smaller cover with one-line text, and wider side margins. */
+@media (orientation: landscape) and (max-height: 560px) {
   .stage {
-    grid-template-columns: 1fr;
+    --pad-y: 20px;
+    gap: clamp(24px, 4vw, 48px);
+    padding: 0 max(32px, var(--gutter));
+  }
+
+  .now {
+    --meta-h: 78px;
+    gap: 14px;
+  }
+
+  .cover-wrap {
+    border-radius: 10px;
+  }
+
+  .title {
+    font-size: 1.1rem;
+    -webkit-line-clamp: 1;
+  }
+
+  .artist {
+    margin-top: 2px;
+    font-size: 0.9rem;
+  }
+
+  .source {
+    margin-top: 4px;
+    font-size: 0.7rem;
+  }
+}
+
+/* Portrait / phone: small header on top, lyrics below (Monochrome's max-width: 768px rules).
+   Keyed on orientation so a phone turned sideways keeps the two-column layout. */
+@media (orientation: portrait), (max-width: 560px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     align-items: stretch;
     gap: 8px;
-    padding: 0 16px;
+    padding: 0 20px;
   }
 
   .now {
@@ -252,6 +301,10 @@ body {
     width: 100%;
     justify-self: stretch;
     padding-top: 20px;
+  }
+
+  .meta {
+    flex: 1;
   }
 
   .cover-wrap {
