@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Title="NowLyrics"
+        Icon="app.ico"
         Width="1280" Height="760"
         MinWidth="480" MinHeight="360"
         Background="#0B0D11"

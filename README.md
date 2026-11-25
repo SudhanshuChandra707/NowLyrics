@@ -22,10 +22,19 @@ cd windows/NowLyrics.Desktop
 dotnet run                       # builds web/ automatically on first build
 dotnet run -- --dev              # load the Vite dev server instead (run `npm run dev` first)
 dotnet run -- --probe out.json   # write what Windows reports as playing, no window
-dotnet publish -c Release        # web UI is copied into the publish folder as web\
 ```
-Keys: Space play/pause · `[` / `]` lyrics earlier/later (saved per player) · F fullscreen · Esc quit.
-Click a lyric line to seek.
+
+Release app (runs on any 64-bit Windows 10/11 PC, no .NET needed; uses the WebView2 runtime
+that ships with Windows):
+```
+cd windows/NowLyrics.Desktop
+dotnet publish -p:PublishProfile=win-x64   # → windows/publish/NowLyrics/ (NowLyrics.exe + web\)
+```
+Keep `NowLyrics.exe` and the `web` folder together. Zip that folder to share it.
+
+Keys: Space play/pause · `[` / `]` lyrics earlier/later (saved per player) · S settings ·
+O OLED mode · F fullscreen · Esc close settings / quit. Click a lyric line to seek; in OLED mode
+click empty space to show or hide the artwork and controls.
 
 ## Android
 Requires JDK 17 or 21 (JDK 26's jlink can't build Android's system image).

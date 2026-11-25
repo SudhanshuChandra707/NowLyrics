@@ -12,3 +12,4 @@ android/capacitor-cordova-android-plugins/
 android/build/reports/
 .vs/
 *.user
+windows/publish/

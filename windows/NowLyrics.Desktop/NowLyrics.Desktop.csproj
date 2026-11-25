@@ -11,12 +11,18 @@
     <AssemblyName>NowLyrics</AssemblyName>
     <RootNamespace>NowLyrics.Desktop</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Product>NowLyrics</Product>
+    <AssemblyTitle>NowLyrics</AssemblyTitle>
+    <Description>Full-screen synced lyrics for whatever is playing</Description>
+    <Version>1.0.0</Version>
     <WebDist>$(MSBuildProjectDirectory)\..\..\web\dist</WebDist>
     <RepoRoot>$(MSBuildProjectDirectory)\..\..</RepoRoot>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+    <Resource Include="app.ico" />
   </ItemGroup>
 
   <!-- Build the shared web UI if it hasn't been built yet, then ship it next to the exe as web\. -->
