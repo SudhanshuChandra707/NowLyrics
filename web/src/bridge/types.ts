@@ -1,0 +1,39 @@
+/** What the OS says is playing right now. Sent by the native shell on every change. */
+export interface NowPlaying {
+  /** Stable id for the track; a change means a new song. */
+  trackKey: string;
+  /** Player that owns the session, e.g. "Spotify.exe" or "com.spotify.music". */
+  appName: string;
+  title: string;
+  artist: string;
+  album?: string;
+  durationMs?: number;
+  /** Playback position in ms, valid at `positionAtEpochMs`. */
+  positionMs: number;
+  /** Wall-clock time (Date.now() scale) when `positionMs` was true. */
+  positionAtEpochMs: number;
+  rate: number;
+  isPlaying: boolean;
+  /** data: URL of the cover art, if the player exposes one. */
+  artwork?: string;
+}
+
+export type Platform = 'windows' | 'android' | 'web';
+
+export interface Bridge {
+  readonly platform: Platform;
+  /** Start listening. `onUpdate(null)` means nothing is playing. */
+  start(onUpdate: (np: NowPlaying | null) => void): Promise<void>;
+  seek(ms: number): void;
+  togglePlay(): void;
+  /** Android only: notification-listener access, needed to read media sessions. */
+  permission?: {
+    check(): Promise<boolean>;
+    request(): Promise<void>;
+    /** Fires when the user comes back from the settings screen. */
+    onChange(cb: (granted: boolean) => void): void;
+  };
+  /** Windows only. */
+  toggleFullscreen?(): void;
+  exit?(): void;
+}

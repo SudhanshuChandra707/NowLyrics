@@ -1,0 +1,30 @@
+NowLyrics
+=========
+
+Lyrics rendering
+----------------
+Lyrics are fetched and rendered by the unmodified npm package @uimaxbai/am-lyrics
+(https://github.com/uimaxbai/apple-music-web-components), licensed under the
+Mozilla Public License 2.0. Its source is available at that repository.
+
+Fullscreen lyrics styling
+-------------------------
+The fullscreen lyrics styling (CSS variables on <am-lyrics>, the injected shadow-root
+transitions, and the accent-tinted backdrop gradients) is adapted from Monochrome
+(https://github.com/monochrome-music/monochrome), files styles.css and js/lyrics.js,
+licensed under the Apache License, Version 2.0:
+
+  Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+  this file except in compliance with the License. You may obtain a copy of the
+  License at http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software distributed
+  under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+  CONDITIONS OF ANY KIND, either express or implied.
+
+Changes: rules re-scoped to this app's markup; the backdrop uses blurred cover
+art instead of Monochrome's visualizer.
+
+Font
+----
+Inter (via @fontsource-variable/inter), SIL Open Font License 1.1.

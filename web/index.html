@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>NowLyrics</title>
+  </head>
+  <body>
+    <div id="app" data-state="empty">
+      <div id="backdrop" aria-hidden="true"></div>
+
+      <main class="stage">
+        <aside class="now">
+          <div class="cover-wrap"><img class="cover" alt="" /></div>
+          <div class="meta">
+            <h1 class="title"></h1>
+            <p class="artist"></p>
+            <p class="source"></p>
+          </div>
+        </aside>
+        <section class="lyrics-pane">
+          <div class="lyrics-host"></div>
+        </section>
+      </main>
+
+      <div class="notice empty-notice">
+        <p class="notice-title">Nothing playing</p>
+        <p class="notice-body">Start a song in any music app and its lyrics will appear here.</p>
+      </div>
+
+      <div class="notice permission-notice">
+        <p class="notice-title">Allow NowLyrics to see what's playing</p>
+        <p class="notice-body">
+          Android only shares the current song with apps that have notification access. NowLyrics
+          reads the media session only — never your notifications' contents.
+        </p>
+        <button class="pill" data-action="grant">Open settings</button>
+      </div>
+
+      <nav class="controls" aria-label="Playback">
+        <div class="offset" title="Lyrics timing ( [ and ] )">
+          <button class="icon" data-action="earlier" aria-label="Lyrics earlier">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg>
+          </button>
+          <span class="offset-value">0.0s</span>
+          <button class="icon" data-action="later" aria-label="Lyrics later">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></svg>
+          </button>
+        </div>
+        <button class="icon" data-action="play" aria-label="Play or pause (Space)">
+          <svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></svg>
+          <svg class="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" /></svg>
+        </button>
+        <button class="icon host-windows" data-action="fullscreen" aria-label="Toggle fullscreen (F)">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+        </button>
+        <button class="icon host-windows" data-action="exit" aria-label="Close (Esc)">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </nav>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
