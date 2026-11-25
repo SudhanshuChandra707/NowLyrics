@@ -6,6 +6,7 @@ import { createMockBridge } from './bridge/mock';
 import type { Bridge, NowPlaying } from './bridge/types';
 import { createWindowsBridge, isWindowsHost } from './bridge/windows';
 import { PlaybackClock } from './clock';
+import { FocusLayout } from './focusLayout';
 import { LyricsView } from './lyricsView';
 import { normalize } from './normalize';
 
@@ -120,7 +121,11 @@ try {
 const actions: Record<string, () => void> = {
   earlier: () => (clock.nudge(-100), showOffset()),
   later: () => (clock.nudge(100), showOffset()),
-  oled: () => setOled(!isOled()),
+  oled: () => {
+    setOled(!isOled());
+    // The lyrics area changes height in portrait; settle the current line into its new spot.
+    requestAnimationFrame(() => focus.recenter(true));
+  },
   play: () => bridge.togglePlay(),
   fullscreen: () => bridge.toggleFullscreen?.(),
   exit: () => bridge.exit?.(),
@@ -153,12 +158,39 @@ window.addEventListener('keydown', (e) => {
 // (in OLED mode this also hides the artwork and song info).
 const IDLE_MS = 3000;
 const OLED_REVEAL_MS = 5000;
+const portraitLayout = matchMedia('(orientation: portrait), (max-width: 560px)');
+const focus = new FocusLayout(app, $('.lyrics-pane'), $('.lyrics-host'));
+
+/** OLED + asleep + two-column layout: let the lyrics take over the screen. */
+const shouldExpand = () =>
+  isOled() && app.classList.contains('idle') && !portraitLayout.matches && app.dataset.state === 'playing';
+
 let idleTimer: number | undefined;
+function goIdle() {
+  app.classList.add('idle');
+  if (shouldExpand()) focus.setExpanded(true);
+}
 function wake() {
   app.classList.remove('idle');
+  focus.setExpanded(false);
   clearTimeout(idleTimer);
-  idleTimer = window.setTimeout(() => app.classList.add('idle'), isOled() ? OLED_REVEAL_MS : IDLE_MS);
+  idleTimer = window.setTimeout(goIdle, isOled() ? OLED_REVEAL_MS : IDLE_MS);
 }
+
+// Portrait: the lyrics slide up by exactly the header's height when it hides.
+const nowEl = $<HTMLElement>('.now');
+const stageEl = $<HTMLElement>('.stage');
+new ResizeObserver(() => {
+  const gap = parseFloat(getComputedStyle(stageEl).rowGap) || 0;
+  app.style.setProperty('--now-h', `${nowEl.offsetHeight + gap}px`);
+}).observe(nowEl);
+
+// Rotating or resizing invalidates the zoom maths: rebuild without animation.
+window.addEventListener('resize', () => {
+  if (!focus.isExpanded) return;
+  focus.setExpanded(false, false);
+  if (shouldExpand()) focus.setExpanded(true, false);
+});
 for (const ev of ['pointermove', 'pointerdown', 'touchstart']) {
   window.addEventListener(ev, wake, { passive: true });
 }

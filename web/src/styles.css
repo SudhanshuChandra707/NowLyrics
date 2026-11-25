@@ -139,6 +139,8 @@ body {
 .now {
   /* Height of the title/artist/source block under the cover. */
   --meta-h: 150px;
+  grid-row: 1;
+  grid-column: 1;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -208,6 +210,8 @@ body {
 }
 
 .lyrics-pane {
+  grid-row: 1;
+  grid-column: 2;
   height: 100%;
   min-width: 0;
   overflow: hidden;
@@ -305,6 +309,36 @@ body {
 
   .meta {
     flex: 1;
+  }
+
+  .lyrics-pane {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  /* OLED: when the header hides, the lyrics glide up into its space (transform only, no
+     re-layout). The pane is a header-height taller so the bottom fills in as it rises; a
+     black gradient at the screen's bottom edge replaces the pane's own bottom fade. */
+  html.oled .lyrics-pane {
+    height: calc(100% + var(--now-h, 0px));
+    mask-image: linear-gradient(180deg, transparent 0%, black 7%);
+    transition: transform 0.75s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  html.oled #app.idle .lyrics-pane {
+    transform: translateY(calc(-1 * var(--now-h, 0px)));
+  }
+
+  html.oled #app::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 12%;
+    background: linear-gradient(180deg, rgb(0 0 0 / 0), #000);
+    pointer-events: none;
+    z-index: 1;
   }
 
   .cover-wrap {
@@ -519,6 +553,39 @@ html.oled .backdrop-art {
 html.oled #app.idle .now {
   opacity: 0;
   pointer-events: none;
+}
+
+/* OLED + asleep in the two-column layout: lyrics take the whole screen, larger, with the
+   current line about a third of the way down. focusLayout.ts sets --focus-* (the sizes in use
+   before growing) and --lyric-zoom, and animates the change. am-lyrics switches between
+   compact / regular / wide sizes by its own width, so all three are overridden together. */
+#app.expanded .lyrics-pane {
+  grid-column: 1 / -1;
+}
+
+#app.expanded .lyrics-host {
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+#app.expanded .lyrics-host am-lyrics {
+  --z-font: calc(var(--focus-font, 34px) * var(--lyric-zoom, 1));
+  --z-gap: calc(var(--focus-gap, 25px) * var(--lyric-zoom, 1));
+  --lyplus-font-size-base: var(--z-font);
+  --am-lyrics-compact-font-size: var(--z-font);
+  --am-lyrics-wide-font-size: var(--z-font);
+  --am-lyrics-line-spacing: var(--z-gap);
+  --am-lyrics-compact-line-spacing: var(--z-gap);
+  --am-lyrics-wide-line-spacing: var(--z-gap);
+  --lyplus-padding-line: calc(var(--focus-pad, 8px) * var(--lyric-zoom, 1));
+  --lyrics-scroll-padding-top: 30%;
+  --am-lyrics-compact-selected-position: 30%;
+  --am-lyrics-wide-selected-position: 30%;
+}
+
+.controls {
+  z-index: 2;
 }
 
 html.oled .controls {
