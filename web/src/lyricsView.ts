@@ -50,13 +50,34 @@ const FULLSCREEN_TWEAKS = `
   .no-lyrics {
     opacity: 0.55;
   }
+  /* Fisheye: grow words from just below their middle so they swell upward like a lens. */
+  :host(.fisheye) .lyrics-word {
+    transform-origin: 50% 70%;
+  }
 `;
+
+export interface LyricsOptions {
+  blur: boolean;
+  hidePlayed: boolean;
+  fisheye: boolean;
+}
 
 /** Owns the <am-lyrics> element: one fresh element per track so it fetches exactly once. */
 export class LyricsView {
   private el: AmLyricsElement | null = null;
   private trackKey: string | null = null;
   private pending: number | undefined;
+  private options: LyricsOptions = { blur: true, hidePlayed: false, fisheye: false };
+
+  /** The live <am-lyrics> element, if one is mounted. */
+  get element(): HTMLElement | null {
+    return this.el;
+  }
+
+  setOptions(options: LyricsOptions) {
+    this.options = options;
+    if (this.el) applyOptions(this.el, options);
+  }
 
   constructor(
     private host: HTMLElement,
@@ -100,6 +121,7 @@ export class LyricsView {
     el.setAttribute('autoscroll', '');
     el.setAttribute('interpolate', '');
     el.paused = !np.isPlaying;
+    applyOptions(el, this.options);
     el.addEventListener('line-click', (e) => {
       const ts = (e as CustomEvent<{ timestamp: number }>).detail?.timestamp;
       if (typeof ts === 'number') this.onLineClick(ts);
@@ -109,6 +131,12 @@ export class LyricsView {
     this.el = el;
     injectTweaks(el);
   }
+}
+
+function applyOptions(el: HTMLElement, o: LyricsOptions) {
+  el.toggleAttribute('no-blur', !o.blur);
+  el.toggleAttribute('hide-played-lines', o.hidePlayed);
+  el.classList.toggle('fisheye', o.fisheye);
 }
 
 function injectTweaks(el: HTMLElement) {

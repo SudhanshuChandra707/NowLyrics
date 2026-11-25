@@ -39,6 +39,23 @@
       </div>
 
       <nav class="controls" aria-label="Playback">
+        <button
+          class="icon"
+          data-action="open-settings"
+          aria-label="Settings (S)"
+          aria-controls="settings"
+          aria-expanded="false"
+        >
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z"
+            />
+          </svg>
+        </button>
+        <button class="icon" data-action="play" aria-label="Play or pause (Space)">
+          <svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></svg>
+          <svg class="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" /></svg>
+        </button>
         <div class="offset" title="Lyrics timing ( [ and ] )">
           <button class="icon" data-action="earlier" aria-label="Lyrics earlier">
             <svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg>
@@ -48,16 +65,6 @@
             <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></svg>
           </button>
         </div>
-        <button class="icon" data-action="play" aria-label="Play or pause (Space)">
-          <svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></svg>
-          <svg class="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" /></svg>
-        </button>
-        <button class="icon" data-action="oled" aria-label="OLED mode (O)" aria-pressed="false">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="8" />
-            <path class="fill" d="M12 4a8 8 0 0 1 0 16z" />
-          </svg>
-        </button>
         <button class="icon host-windows" data-action="fullscreen" aria-label="Toggle fullscreen (F)">
           <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
         </button>
@@ -65,6 +72,64 @@
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </nav>
+
+      <div class="scrim" data-action="close-settings" aria-hidden="true"></div>
+
+      <aside id="settings" class="settings" aria-label="Settings" aria-hidden="true" inert>
+        <header class="settings-head">
+          <h2>Settings</h2>
+          <button class="icon" data-action="close-settings" aria-label="Close settings">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </header>
+
+        <section class="group">
+          <h3>Display</h3>
+          <label class="row">
+            <span class="row-text">
+              <span class="row-title">OLED mode</span>
+              <span class="row-sub">Pure black screen. Tap to show artwork and controls, tap again to hide.</span>
+            </span>
+            <input type="checkbox" role="switch" class="switch" data-setting="oled" />
+          </label>
+          <label class="row">
+            <span class="row-text">
+              <span class="row-title">Fisheye</span>
+              <span class="row-sub">Magnify the word being sung.</span>
+            </span>
+            <input type="checkbox" role="switch" class="switch" data-setting="fisheye" />
+          </label>
+          <label class="row">
+            <span class="row-text">
+              <span class="row-title">Blur distant lines</span>
+              <span class="row-sub">Soften lines away from the one being sung.</span>
+            </span>
+            <input type="checkbox" role="switch" class="switch" data-setting="blur" />
+          </label>
+          <label class="row">
+            <span class="row-text">
+              <span class="row-title">Hide sung lines</span>
+              <span class="row-sub">Only show what's coming up.</span>
+            </span>
+            <input type="checkbox" role="switch" class="switch" data-setting="hidePlayed" />
+          </label>
+        </section>
+
+        <section class="group">
+          <h3>Lyrics size</h3>
+          <div class="segmented" role="radiogroup" aria-label="Lyrics size">
+            <button role="radio" data-action="text-size" data-value="small" aria-checked="false">
+              <span class="seg-a small">A</span>Small
+            </button>
+            <button role="radio" data-action="text-size" data-value="default" aria-checked="true">
+              <span class="seg-a">A</span>Default
+            </button>
+            <button role="radio" data-action="text-size" data-value="large" aria-checked="false">
+              <span class="seg-a large">A</span>Large
+            </button>
+          </div>
+        </section>
+      </aside>
     </div>
     <script type="module" src="./src/main.ts"></script>
   </body>

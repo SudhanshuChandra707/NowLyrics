@@ -6,9 +6,11 @@ import { createMockBridge } from './bridge/mock';
 import type { Bridge, NowPlaying } from './bridge/types';
 import { createWindowsBridge, isWindowsHost } from './bridge/windows';
 import { PlaybackClock } from './clock';
+import { Fisheye } from './fisheye';
 import { FocusLayout } from './focusLayout';
 import { LyricsView } from './lyricsView';
 import { normalize } from './normalize';
+import { loadSettings, saveSettings, TEXT_SCALE, type Settings, type TextSize } from './settings';
 
 const $ = <T extends Element>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -85,46 +87,84 @@ function showOffset() {
   offsetEl.textContent = `${s > 0 ? '+' : ''}${s.toFixed(1)}s`;
 }
 
+const fisheye = new Fisheye();
+
 // Per-frame position feed.
 const frame = () => {
-  if (current) lyrics.tick(clock.now());
+  const t = clock.now();
+  if (current) lyrics.tick(t);
+  fisheye.tick(lyrics.element, t, settings.fisheye && !!current);
   requestAnimationFrame(frame);
 };
-requestAnimationFrame(frame);
 
-// ---------- Controls ----------
+// ---------- Settings ----------
 
-// ---------- OLED mode ----------
-// Pure black screen; artwork, title and controls appear on tap and fade out again.
+let settings: Settings = loadSettings();
+const isOled = () => settings.oled;
+const settingsPanel = $<HTMLElement>('#settings');
+const gearButton = $<HTMLButtonElement>('[data-action="open-settings"]');
 
-const OLED_KEY = 'nowlyrics.oled';
-const oledButton = $<HTMLButtonElement>('[data-action="oled"]');
+function applySettings(next: Settings) {
+  const prev = settings;
+  settings = next;
+  saveSettings(next);
 
-function setOled(on: boolean) {
-  document.documentElement.classList.toggle('oled', on);
-  oledButton.setAttribute('aria-pressed', String(on));
-  try {
-    localStorage.setItem(OLED_KEY, on ? '1' : '0');
-  } catch {
-    /* storage unavailable: mode just won't persist */
+  const html = document.documentElement;
+  html.classList.toggle('oled', next.oled);
+  html.style.setProperty('--text-scale', String(TEXT_SCALE[next.textSize]));
+  lyrics.setOptions({ blur: next.blur, hidePlayed: next.hidePlayed, fisheye: next.fisheye });
+
+  for (const input of settingsPanel.querySelectorAll<HTMLInputElement>('input[data-setting]')) {
+    input.checked = Boolean(next[input.dataset.setting as keyof Settings]);
+  }
+  for (const b of settingsPanel.querySelectorAll<HTMLElement>('[data-action="text-size"]')) {
+    b.setAttribute('aria-checked', String(b.dataset.value === next.textSize));
+  }
+
+  // Lyrics area or text size changed: settle the current line into its new spot.
+  if (prev.oled !== next.oled || prev.textSize !== next.textSize) {
+    requestAnimationFrame(() => focus.recenter(true));
   }
 }
 
-const isOled = () => document.documentElement.classList.contains('oled');
+const isSettingsOpen = () => app.classList.contains('settings-open');
 
-try {
-  setOled(localStorage.getItem(OLED_KEY) === '1');
-} catch {
-  setOled(false);
+function openSettings() {
+  app.classList.add('settings-open');
+  settingsPanel.removeAttribute('inert');
+  settingsPanel.setAttribute('aria-hidden', 'false');
+  gearButton.setAttribute('aria-expanded', 'true');
+  wake();
+  settingsPanel.querySelector<HTMLElement>('[data-action="close-settings"]')?.focus({ preventScroll: true });
 }
 
-const actions: Record<string, () => void> = {
+function closeSettings() {
+  if (!isSettingsOpen()) return;
+  app.classList.remove('settings-open');
+  settingsPanel.setAttribute('inert', '');
+  settingsPanel.setAttribute('aria-hidden', 'true');
+  gearButton.setAttribute('aria-expanded', 'false');
+  gearButton.focus({ preventScroll: true });
+  wake();
+}
+
+settingsPanel.addEventListener('change', (e) => {
+  const input = e.target as HTMLInputElement;
+  const key = input.dataset.setting as keyof Settings | undefined;
+  if (key) applySettings({ ...settings, [key]: input.checked });
+});
+
+// ---------- Controls ----------
+
+const actions: Record<string, (btn?: HTMLElement) => void> = {
   earlier: () => (clock.nudge(-100), showOffset()),
   later: () => (clock.nudge(100), showOffset()),
-  oled: () => {
-    setOled(!isOled());
-    // The lyrics area changes height in portrait; settle the current line into its new spot.
-    requestAnimationFrame(() => focus.recenter(true));
+  oled: () => applySettings({ ...settings, oled: !settings.oled }),
+  'open-settings': () => (isSettingsOpen() ? closeSettings() : openSettings()),
+  'close-settings': () => closeSettings(),
+  'text-size': (btn) => {
+    const value = btn?.dataset.value as TextSize | undefined;
+    if (value && value in TEXT_SCALE) applySettings({ ...settings, textSize: value });
   },
   play: () => bridge.togglePlay(),
   fullscreen: () => bridge.toggleFullscreen?.(),
@@ -134,10 +174,18 @@ const actions: Record<string, () => void> = {
 
 app.addEventListener('click', (e) => {
   const btn = (e.target as Element).closest<HTMLElement>('[data-action]');
-  if (btn) actions[btn.dataset.action!]?.();
+  if (btn) actions[btn.dataset.action!]?.(btn);
 });
 
 window.addEventListener('keydown', (e) => {
+  // Inside the sidebar, let switches and buttons use Space/Enter normally.
+  if (isSettingsOpen()) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeSettings();
+    }
+    return;
+  }
   const map: Record<string, string> = {
     ' ': 'play',
     '[': 'earlier',
@@ -145,6 +193,7 @@ window.addEventListener('keydown', (e) => {
     f: 'fullscreen',
     F11: 'fullscreen',
     o: 'oled',
+    s: 'open-settings',
     Escape: 'exit',
   };
   const action = map[e.key];
@@ -167,6 +216,7 @@ const shouldExpand = () =>
 
 let idleTimer: number | undefined;
 function goIdle() {
+  if (isSettingsOpen()) return; // keep everything up while the sidebar is open
   app.classList.add('idle');
   if (shouldExpand()) focus.setExpanded(true);
 }
@@ -221,7 +271,7 @@ window.addEventListener(
     // Only real controls count: lyric lines carry role="button" but must toggle, not seek.
     const onButton = e
       .composedPath()
-      .some((n) => n instanceof Element && n.matches('button, [data-action], a, select, input'));
+      .some((n) => n instanceof Element && n.matches('button, [data-action], a, select, input, label, .settings'));
     if (onButton) return; // controls keep working; wake() already restarted the timer
     e.stopPropagation();
     e.preventDefault();
@@ -238,6 +288,9 @@ function hideNow() {
 }
 
 // ---------- Boot ----------
+
+applySettings(settings);
+requestAnimationFrame(frame);
 
 async function boot() {
   const perm = bridge.permission;
