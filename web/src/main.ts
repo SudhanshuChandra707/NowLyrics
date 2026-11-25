@@ -241,42 +241,52 @@ window.addEventListener('resize', () => {
   focus.setExpanded(false, false);
   if (shouldExpand()) focus.setExpanded(true, false);
 });
-// After a tap hides the UI, ignore the pointer moves that trail it so it doesn't pop back.
+// Moving a mouse shows the UI (desktop). Touch screens use taps instead (below), so a finger
+// on a lyric line doesn't flash the UI. After a click hides the UI, ignore the moves that
+// trail it so it doesn't pop straight back.
 let ignoreMovesUntil = 0;
-window.addEventListener('pointermove', () => {
-  if (performance.now() >= ignoreMovesUntil) wake();
-}, { passive: true });
-for (const ev of ['pointerdown', 'touchstart']) {
-  window.addEventListener(ev, wake, { passive: true });
-}
-wake();
+window.addEventListener(
+  'pointermove',
+  (e) => {
+    if (e.pointerType === 'mouse' && performance.now() >= ignoreMovesUntil) wake();
+  },
+  { passive: true },
+);
 
-// OLED mode: a tap toggles the artwork and controls. Tap on the dark screen to show them,
-// tap again (anywhere but a button) to hide them. Lyric taps never seek here; they would
-// fight with the toggle since lyrics cover most of the screen.
-let tapStartedAsleep = false;
+// Normal mode: any touch shows the controls (and lyric taps still seek).
 window.addEventListener(
   'pointerdown',
   () => {
-    // Capture phase: runs before wake() clears the idle state.
-    tapStartedAsleep = app.classList.contains('idle');
+    if (!isOled()) wake();
   },
-  { capture: true },
+  { passive: true },
 );
+wake();
+
+// OLED mode:
+// - tap a lyric line: jump the song to it, and leave the UI as it is;
+// - tap empty space: toggle full screen (show / hide the artwork and controls);
+// - buttons work as usual.
+// composedPath() reaches inside am-lyrics' shadow DOM (its lines and its own buttons).
+const pathHas = (e: Event, selector: string) =>
+  e.composedPath().some((n) => n instanceof Element && n.matches(selector));
+
 window.addEventListener(
   'click',
   (e) => {
     if (!isOled()) return;
-    // composedPath() reaches inside am-lyrics' shadow DOM (its translate / source buttons).
-    // Only real controls count: lyric lines carry role="button" but must toggle, not seek.
-    const onButton = e
-      .composedPath()
-      .some((n) => n instanceof Element && n.matches('button, [data-action], a, select, input, label, .settings'));
-    if (onButton) return; // controls keep working; wake() already restarted the timer
+    if (pathHas(e, 'button, [data-action], a, select, input, label, .settings')) {
+      wake(); // a control: keep the UI up while it's being used
+      return;
+    }
+    if (pathHas(e, '.lyrics-line')) {
+      if (!app.classList.contains('idle')) wake(); // if the UI is up, keep it up a little longer
+      return; // let am-lyrics seek
+    }
     e.stopPropagation();
     e.preventDefault();
-    if (tapStartedAsleep) return; // this tap revealed the UI
-    hideNow();
+    if (app.classList.contains('idle')) wake();
+    else hideNow();
   },
   { capture: true },
 );

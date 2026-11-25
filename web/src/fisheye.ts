@@ -25,16 +25,22 @@ interface WordState {
   el: HTMLElement;
   start: number;
   end: number;
+  left: number; // unmagnified x within the line's text box
   width: number;
   row: number;
   s: number; // current (sprung) scale
   v: number; // scale velocity, per second
 }
 
+type Align = 'left' | 'right' | 'center';
+
 interface LineState {
   words: WordState[];
   layoutKey: string;
   active: boolean;
+  align: Align;
+  /** Visible horizontal range in the words' coordinate space (text box + side padding). */
+  range: [number, number];
 }
 
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
@@ -57,7 +63,7 @@ export class Fisheye {
     if (active) {
       let state = this.lines.get(active);
       if (!state) {
-        state = { words: [], layoutKey: '', active: true };
+        state = { words: [], layoutKey: '', active: true, align: 'left', range: [0, 0] };
         this.lines.set(active, state);
       }
       state.active = true;
@@ -66,6 +72,8 @@ export class Fisheye {
       if (key !== state.layoutKey) {
         state.layoutKey = key;
         state.words = measure(active, state.words);
+        state.align = alignmentOf(active);
+        state.range = visibleRange(active, state.words);
       }
     }
 
@@ -79,7 +87,7 @@ export class Fisheye {
       state.words.forEach((w, i) => {
         if (spring(w, targets ? targets[i] : 1, dt)) moving = true;
       });
-      layout(state.words);
+      layout(state.words, state.align, state.range);
       if (!state.active && !moving) {
         for (const w of state.words) write(w.el, 1, 0);
         this.lines.delete(line);
@@ -140,28 +148,87 @@ function spring(w: WordState, target: number, dt: number): boolean {
   return true;
 }
 
-/** Per visual row, keep the most magnified word in place and push the others outward. */
-function layout(words: WordState[]) {
+/**
+ * Per visual row, make room for the magnified words while keeping the row pinned to its
+ * text edge (left for left-aligned text, right for right-aligned / RTL, centre for centred).
+ *
+ * Every offset is a running sum of the words' extra widths, which change smoothly with the
+ * springs, so the row never jumps. (Anchoring on "the biggest word" would: the anchor switches
+ * from one word to the next as the lens moves, shifting the whole row at that instant.)
+ */
+function layout(words: WordState[], align: Align, [minX, maxX]: [number, number]) {
   let rowStart = 0;
   while (rowStart < words.length) {
     let rowEnd = rowStart;
     while (rowEnd + 1 < words.length && words[rowEnd + 1].row === words[rowStart].row) rowEnd++;
-    let anchor = rowStart;
-    for (let i = rowStart; i <= rowEnd; i++) if (words[i].s > words[anchor].s) anchor = i;
-    const extra = (i: number) => words[i].width * (words[i].s - 1);
 
-    write(words[anchor].el, words[anchor].s, 0);
-    let acc = extra(anchor) / 2;
-    for (let j = anchor + 1; j <= rowEnd; j++) {
-      write(words[j].el, words[j].s, acc + extra(j) / 2);
-      acc += extra(j);
+    // Visual left-to-right order (DOM order runs right-to-left for RTL text).
+    const row = words.slice(rowStart, rowEnd + 1).sort((a, b) => a.left - b.left);
+    const naturalLeft = row[0].left;
+    const naturalRight = row[row.length - 1].left + row[row.length - 1].width;
+
+    // If the row can't grow by the full amount without leaving the visible area, scale the
+    // magnification down just enough to fit. This factor changes smoothly too, so no jumps.
+    const growth = row.reduce((sum, w) => sum + w.width * (w.s - 1), 0);
+    const room = maxX - minX - (naturalRight - naturalLeft);
+    const fit = maxX > minX && growth > room ? Math.max(0, room) / growth : 1;
+
+    const dx = new Array<number>(row.length);
+    const scale = new Array<number>(row.length);
+    let total = 0;
+    row.forEach((w, i) => {
+      scale[i] = 1 + (w.s - 1) * fit;
+      const extra = w.width * (scale[i] - 1);
+      dx[i] = total + extra / 2; // grow from the centre, pushed right by everything before it
+      total += extra;
+    });
+
+    // Pin the row to its edge, then keep it inside the visible area.
+    let shift = align === 'right' ? -total : align === 'center' ? -total / 2 : 0;
+    if (maxX > minX) {
+      const overflowRight = naturalRight + total + shift - maxX;
+      if (overflowRight > 0) shift -= overflowRight;
+      const overflowLeft = minX - (naturalLeft + shift);
+      if (overflowLeft > 0) shift += overflowLeft;
     }
-    acc = extra(anchor) / 2;
-    for (let j = anchor - 1; j >= rowStart; j--) {
-      write(words[j].el, words[j].s, -(acc + extra(j) / 2));
-      acc += extra(j);
-    }
+
+    row.forEach((w, i) => write(w.el, scale[i], dx[i] + shift));
     rowStart = rowEnd + 1;
+  }
+}
+
+/**
+ * The horizontal range a row may grow into, in the words' coordinate space: the line's text
+ * box plus am-lyrics' side padding, up to the edges of the <am-lyrics> element (which clips).
+ */
+function visibleRange(line: HTMLElement, words: WordState[]): [number, number] {
+  const box = words[0]?.el.offsetParent as HTMLElement | null;
+  const host = (line.getRootNode() as ShadowRoot).host as HTMLElement | undefined;
+  if (!box || !host) return [0, 0];
+  const b = box.getBoundingClientRect();
+  const h = host.getBoundingClientRect();
+  const k = box.offsetWidth ? b.width / box.offsetWidth : 1; // undo the active line's scale
+  const margin = 6;
+  const minX = Math.min(0, (h.left - b.left) / k + margin);
+  const maxX = Math.max(box.clientWidth, (h.right - b.left) / k - margin);
+  return [minX, maxX];
+}
+
+function alignmentOf(line: HTMLElement): Align {
+  const box = line.querySelector<HTMLElement>('.main-vocal-container') ?? line;
+  const cs = getComputedStyle(box);
+  const rtl = cs.direction === 'rtl';
+  switch (cs.textAlign) {
+    case 'center':
+      return 'center';
+    case 'right':
+      return 'right';
+    case 'left':
+      return 'left';
+    case 'end':
+      return rtl ? 'left' : 'right';
+    default: // start, justify, …
+      return rtl ? 'right' : 'left';
   }
 }
 
@@ -179,6 +246,7 @@ function measure(line: HTMLElement, previous: WordState[]): WordState[] {
       el,
       start,
       end,
+      left: el.offsetLeft,
       width: el.offsetWidth,
       row: Math.round(el.offsetTop),
       s: old?.s ?? 1,
