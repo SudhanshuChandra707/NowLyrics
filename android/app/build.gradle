@@ -24,6 +24,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Two editions from one codebase:
+    //  full: detects any player through notification access (MediaSessionManager).
+    //  lite: Spotify only, through Spotify's "Device broadcast status" broadcasts. It declares
+    //        no notification listener, so Play Protect doesn't block installing it from a file.
+    flavorDimensions = ["edition"]
+    productFlavors {
+        full {
+            dimension "edition"
+        }
+        lite {
+            dimension "edition"
+            applicationIdSuffix ".lite"
+            versionNameSuffix "-lite"
+        }
+    }
     signingConfigs {
         release {
             if (keystorePropsFile.exists()) {

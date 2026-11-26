@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lite edition: no notification listener (so Play Protect lets it install from a file).
+     It only needs to see Spotify to open it from the setup screen. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.spotify.music" />
+    </queries>
+</manifest>

@@ -43,18 +43,27 @@ Requires JDK 17 or 21 (JDK 26's jlink can't build Android's system image).
 npm run android                  # build web + cap sync
 cd android
 $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
-.\gradlew.bat assembleDebug      # → app/build/outputs/apk/debug/app-debug.apk
+.\gradlew.bat assembleFullDebug  # → app/build/outputs/apk/full/debug/app-full-debug.apk
 ```
 On first launch, tap **Open settings** and enable NowLyrics under Notification access.
 Back closes settings; otherwise press back twice to exit.
 
 Signed release APK (for sharing):
 ```
-.\gradlew.bat assembleRelease    # → app/build/outputs/apk/release/app-release.apk
+.\gradlew.bat assembleFullRelease assembleLiteRelease
+# → app/build/outputs/apk/full/release/app-full-release.apk
+# → app/build/outputs/apk/lite/release/app-lite-release.apk
 ```
 Signing uses `android/keystore/keystore.properties` and the `.jks` it points to. Both are
 gitignored. Back them up: future versions only install as updates if signed with the same key.
 Without them the release build comes out unsigned.
+
+Two editions:
+- **Full** (`app.nowlyrics`): detects any player through notification access, with seeking.
+- **Lite** (`app.nowlyrics.lite`, "NowLyrics Lite"): Spotify only, through Spotify's *Device broadcast
+  status* setting (Spotify → Settings → Playback → Listening controls). It declares no notification listener, so Play Protect lets it install from a file.
+  Play/pause and next/previous work as media-button presses; seeking isn't possible. It shows a
+  one-time prompt (also in settings) explaining how to get the full version.
 
 Sharing note: in some countries (India included), Google Play Protect blocks installing apps that
 request notification access when the APK comes from a browser, messaging app or file manager.

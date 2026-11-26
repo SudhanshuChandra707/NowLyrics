@@ -51,6 +51,15 @@ public class NowPlayingPlugin extends Plugin {
 
     // ---------- JS API ----------
 
+    /** Which edition this is and what it can do (see web/src/bridge/android.ts). */
+    @PluginMethod
+    public void info(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("edition", "full");
+        ret.put("canSeek", true);
+        call.resolve(ret);
+    }
+
     @PluginMethod
     public void hasPermission(PluginCall call) {
         JSObject ret = new JSObject();

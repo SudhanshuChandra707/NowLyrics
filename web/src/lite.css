@@ -1,0 +1,273 @@
+/* NowLyrics Lite (Android edition without notification access): Spotify setup screen,
+   settings rows, and the "Get the full NowLyrics" sheet. */
+
+html:not(.lite) .lite-only,
+html.lite .full-only {
+  display: none !important;
+}
+
+/* ---------- Empty screen in Lite: Spotify setup ---------- */
+
+.steps {
+  margin: 4px 0 0;
+  padding-left: 1.3em;
+  display: grid;
+  gap: 8px;
+  font-size: clamp(0.95rem, 1.3vw, 1.1rem);
+  line-height: 1.45;
+  color: var(--ink-dim);
+}
+
+.steps b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.notice-actions .pill {
+  margin-top: 0;
+}
+
+.pill.ghost {
+  background: rgb(255 255 255 / 0.1);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+
+/* Lite can't seek: show progress only. */
+html.lite .seek-range {
+  pointer-events: none;
+}
+
+html.lite .seek-range::-webkit-slider-thumb {
+  opacity: 0;
+}
+
+/* ---------- Settings rows that are buttons ---------- */
+
+.row-button {
+  width: 100%;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.row-button:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.7);
+  outline-offset: -2px;
+}
+
+.row-chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--ink-faint);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- "Get the full NowLyrics" sheet ---------- */
+
+.upgrade-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  background: rgb(0 0 0 / 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.upgrade {
+  --sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  bottom: calc(12px + var(--sa-bottom));
+  width: min(480px, calc(100% - 24px));
+  max-height: calc(100% - 24px - var(--sa-top) - var(--sa-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 26px 22px 20px;
+  border-radius: 26px;
+  background: rgb(24 26 32 / 0.92);
+  backdrop-filter: blur(36px) saturate(1.6);
+  -webkit-backdrop-filter: blur(36px) saturate(1.6);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.08),
+    0 30px 80px -10px rgb(0 0 0 / 0.7);
+  transform: translate(-50%, calc(100% + 40px));
+  visibility: hidden;
+  transition:
+    transform 0.55s var(--sheet-ease),
+    visibility 0s linear 0.55s;
+}
+
+#app.upgrade-open .upgrade {
+  transform: translate(-50%, 0);
+  visibility: visible;
+  transition: transform 0.55s var(--sheet-ease);
+}
+
+#app.upgrade-open .upgrade-scrim {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+html.oled .upgrade {
+  background: #0e0e10;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Centred card on wide screens. */
+@media (min-width: 700px) and (min-height: 560px) {
+  .upgrade {
+    top: 50%;
+    bottom: auto;
+    transform: translate(-50%, -40%) scale(0.96);
+    opacity: 0;
+    transition:
+      transform 0.5s var(--sheet-ease),
+      opacity 0.3s ease,
+      visibility 0s linear 0.5s;
+  }
+
+  #app.upgrade-open .upgrade {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+    transition:
+      transform 0.5s var(--sheet-ease),
+      opacity 0.3s ease;
+  }
+}
+
+/* The app icon's three lyric lines, drawn in CSS. */
+.upgrade-art {
+  display: grid;
+  gap: 7px;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 16px;
+  padding: 15px 12px;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 20% 15%, rgb(120 60 150 / 0.9), transparent 60%),
+    radial-gradient(circle at 90% 100%, rgb(170 70 60 / 0.9), transparent 60%),
+    #0b0d11;
+  box-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.6);
+}
+
+.upgrade-art .bar {
+  height: 6px;
+  border-radius: 3px;
+  background: #f6f4ef;
+}
+
+.upgrade-art .dim {
+  width: 70%;
+  opacity: 0.35;
+}
+
+.upgrade-art .short {
+  width: 55%;
+}
+
+.upgrade-art .lit {
+  box-shadow: 0 0 10px rgb(255 250 240 / 0.8);
+}
+
+.upgrade h2 {
+  margin: 0 0 8px;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.upgrade-lead {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  color: var(--ink-dim);
+}
+
+/* "How to get it" expands this section (animated height). */
+.upgrade-more {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.upgrade.expanded .upgrade-more {
+  grid-template-rows: 1fr;
+}
+
+.upgrade-more-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.upgrade-more h3 {
+  margin: 20px 0 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.upgrade-points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.upgrade-points li {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.05);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-dim);
+}
+
+.upgrade-points li > b:first-child {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.upgrade-points b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.upgrade-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.upgrade-actions .pill {
+  flex: 1 1 140px;
+  margin-top: 0;
+}
+
+/* Once expanded, the main button just closes the sheet. */
+.upgrade.expanded [data-action='upgrade-more'] {
+  display: none;
+}

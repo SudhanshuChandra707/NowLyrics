@@ -20,8 +20,20 @@ export interface NowPlaying {
 
 export type Platform = 'windows' | 'android' | 'web';
 
+/** full: any player (notification access). lite: Spotify broadcasts only, no seeking. */
+export type Edition = 'full' | 'lite';
+
+export interface EditionInfo {
+  edition: Edition;
+  canSeek: boolean;
+}
+
 export interface Bridge {
   readonly platform: Platform;
+  /** Which edition is running (defaults to full when not provided). */
+  info?(): Promise<EditionInfo>;
+  /** Lite: open Spotify (to play something or turn on its broadcasts). */
+  openSpotify?(): void;
   /** Start listening. `onUpdate(null)` means nothing is playing. */
   start(onUpdate: (np: NowPlaying | null) => void): Promise<void>;
   seek(ms: number): void;

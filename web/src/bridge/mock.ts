@@ -26,10 +26,21 @@ export function createMockBridge(): Bridge {
     np.isPlaying ? np.positionMs + (Date.now() - np.positionAtEpochMs) * np.rate : np.positionMs;
   const push = () => emit({ ...np });
 
+  // ?lite previews the Lite edition (Spotify only, no seeking) in the browser.
+  const lite = q.has('lite');
+  if (lite) np.appName = 'com.spotify.music';
+
   return {
     platform: 'web',
+    info: async () => ({ edition: lite ? 'lite' : 'full', canSeek: !lite }),
+    openSpotify: () => console.info('[mock] open Spotify'),
     async start(onUpdate) {
       emit = onUpdate;
+      // ?empty previews the "nothing playing" screen.
+      if (q.has('empty')) {
+        emit(null);
+        return;
+      }
       push();
       // Real players re-report position every few seconds; do the same.
       setInterval(() => {

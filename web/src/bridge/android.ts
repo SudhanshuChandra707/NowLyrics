@@ -1,7 +1,9 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
-import type { Bridge, NowPlaying } from './types';
+import type { Bridge, EditionInfo, NowPlaying } from './types';
 
 interface NowPlayingPlugin {
+  info(): Promise<EditionInfo>;
+  openSpotify(): Promise<void>;
   hasPermission(): Promise<{ granted: boolean }>;
   requestPermission(): Promise<void>;
   start(): Promise<void>;
@@ -27,6 +29,14 @@ export const isAndroidHost = () => Capacitor.getPlatform() === 'android';
 export function createAndroidBridge(): Bridge {
   return {
     platform: 'android',
+    info: async () => {
+      try {
+        return await NowPlayingNative.info();
+      } catch {
+        return { edition: 'full', canSeek: true }; // older native builds
+      }
+    },
+    openSpotify: () => void NowPlayingNative.openSpotify().catch(() => {}),
     async start(onUpdate) {
       await NowPlayingNative.addListener('nowPlaying', (e) => onUpdate(e.playing ?? null));
       await NowPlayingNative.start();

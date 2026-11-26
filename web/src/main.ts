@@ -1,10 +1,11 @@
 import '@fontsource-variable/inter';
 import './styles.css';
 import './dm.css';
+import './lite.css';
 import { Backdrop } from './background';
 import { createAndroidBridge, isAndroidHost } from './bridge/android';
 import { createMockBridge } from './bridge/mock';
-import type { Bridge, NowPlaying } from './bridge/types';
+import type { Bridge, EditionInfo, NowPlaying } from './bridge/types';
 import { createWindowsBridge, isWindowsHost } from './bridge/windows';
 import { PlaybackClock } from './clock';
 import { DmView } from './dmView';
@@ -32,7 +33,15 @@ document.documentElement.classList.add(`host-${bridge.platform}`);
 
 const clock = new PlaybackClock();
 const backdrop = new Backdrop($('#backdrop'));
-const seekToLyric = (lyricMs: number) => bridge.seek(clock.toPlayerTime(lyricMs));
+/** Edition info from the native shell; Lite (Spotify broadcasts) can't seek. */
+let edition: EditionInfo = { edition: 'full', canSeek: true };
+const seekToLyric = (lyricMs: number) => {
+  if (!edition.canSeek) {
+    showToast('Jumping to a line needs the full version');
+    return;
+  }
+  bridge.seek(clock.toPlayerTime(lyricMs));
+};
 const lyrics = new LyricsView($('.lyrics-host'), seekToLyric);
 const dm = new DmView($('section.dm'), seekToLyric);
 
@@ -261,6 +270,10 @@ const actions: Record<string, (btn?: HTMLElement) => void> = {
     if (value && ACCENTS.includes(value)) applySettings({ ...settings, accent: value });
   },
   play: () => bridge.togglePlay(),
+  'open-spotify': () => bridge.openSpotify?.(),
+  'open-upgrade': () => openUpgrade(),
+  'close-upgrade': () => closeUpgrade(),
+  'upgrade-more': () => setUpgradeExpanded(true),
   next: () => bridge.next(),
   previous: () => bridge.previous(),
   fullscreen: () => bridge.toggleFullscreen?.(),
@@ -275,6 +288,13 @@ app.addEventListener('click', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (isUpgradeOpen()) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeUpgrade();
+    }
+    return;
+  }
   // Inside the sidebar, let switches and buttons use Space/Enter normally.
   if (isSettingsOpen()) {
     if (e.key === 'Escape') {
@@ -319,7 +339,7 @@ const shouldExpand = () =>
 
 let idleTimer: number | undefined;
 function goIdle() {
-  if (isSettingsOpen()) return; // keep everything up while the sidebar is open
+  if (isSettingsOpen() || isUpgradeOpen()) return; // keep everything up while a panel is open
   app.classList.add('idle');
   if (shouldExpand()) focus.setExpanded(true);
 }
@@ -379,7 +399,7 @@ window.addEventListener(
   'click',
   (e) => {
     if (!isFullscreen()) return;
-    if (pathHas(e, 'button, [data-action], a, select, input, label, .settings')) {
+    if (pathHas(e, 'button, [data-action], a, select, input, label, .settings, .upgrade')) {
       wake(); // a control: keep the UI up while it's being used
       return;
     }
@@ -417,6 +437,10 @@ function showToast(text: string, ms = 2000) {
 const BACK_TO_EXIT_MS = 2000;
 let lastBackAt = 0;
 (window as unknown as { __nowlyricsBack: () => 'handled' | 'exit' }).__nowlyricsBack = () => {
+  if (isUpgradeOpen()) {
+    closeUpgrade();
+    return 'handled';
+  }
   if (isSettingsOpen()) {
     closeSettings();
     return 'handled';
@@ -428,12 +452,65 @@ let lastBackAt = 0;
   return 'handled';
 };
 
+// ---------- Lite: "Get the full NowLyrics" sheet ----------
+
+const LITE_INTRO_KEY = 'nowlyrics.liteIntroSeen';
+const upgradeEl = $<HTMLElement>('.upgrade');
+const upgradeMoreBtn = $<HTMLButtonElement>('[data-action="upgrade-more"]');
+const upgradeCloseBtn = upgradeEl.querySelector<HTMLButtonElement>('[data-action="close-upgrade"]')!;
+const isUpgradeOpen = () => app.classList.contains('upgrade-open');
+
+function setUpgradeExpanded(on: boolean) {
+  upgradeEl.classList.toggle('expanded', on);
+  upgradeMoreBtn.setAttribute('aria-expanded', String(on));
+  upgradeCloseBtn.textContent = on ? 'Got it' : 'Not now';
+  if (on) upgradeCloseBtn.focus({ preventScroll: true });
+}
+
+function openUpgrade() {
+  if (isSettingsOpen()) closeSettings();
+  setUpgradeExpanded(false);
+  app.classList.add('upgrade-open');
+  upgradeEl.removeAttribute('inert');
+  upgradeEl.setAttribute('aria-hidden', 'false');
+  wake();
+  upgradeMoreBtn.focus({ preventScroll: true });
+}
+
+function closeUpgrade() {
+  if (!isUpgradeOpen()) return;
+  app.classList.remove('upgrade-open');
+  upgradeEl.setAttribute('inert', '');
+  upgradeEl.setAttribute('aria-hidden', 'true');
+  try {
+    localStorage.setItem(LITE_INTRO_KEY, '1');
+  } catch {
+    /* storage unavailable: the intro may show again next time */
+  }
+  wake();
+}
+
+function liteIntroSeen() {
+  try {
+    return localStorage.getItem(LITE_INTRO_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 // ---------- Boot ----------
 
 applySettings(settings);
 requestAnimationFrame(frame);
 
 async function boot() {
+  if (bridge.info) edition = await bridge.info();
+  const lite = edition.edition === 'lite';
+  document.documentElement.classList.toggle('lite', lite);
+  seekRange.disabled = !edition.canSeek;
+  // Lite: introduce the full version once, shortly after the first launch.
+  if (lite && !liteIntroSeen()) window.setTimeout(openUpgrade, 1500);
+
   const perm = bridge.permission;
   if (perm) {
     const granted = await perm.check();

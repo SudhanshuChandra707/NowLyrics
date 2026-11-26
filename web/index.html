@@ -115,8 +115,24 @@
       </section>
 
       <div class="notice empty-notice">
-        <p class="notice-title">Nothing playing</p>
-        <p class="notice-body">Start a song in any music app and its lyrics will appear here.</p>
+        <div class="full-only">
+          <p class="notice-title">Nothing playing</p>
+          <p class="notice-body">Start a song in any music app and its lyrics will appear here.</p>
+        </div>
+        <!-- Lite: Spotify only, via its "Device broadcast status" setting. -->
+        <div class="lite-only">
+          <p class="notice-title">Play something on Spotify</p>
+          <p class="notice-body">NowLyrics Lite shows lyrics for songs playing in Spotify.</p>
+          <ol class="steps">
+            <li>Open Spotify and go to <b>Settings</b>.</li>
+            <li>Tap <b>Playback</b>, then turn on <b>Device broadcast status</b> (under Listening controls).</li>
+            <li>Play a song. Lyrics will appear here.</li>
+          </ol>
+          <div class="notice-actions">
+            <button class="pill" data-action="open-spotify">Open Spotify</button>
+            <button class="pill ghost" data-action="open-upgrade">Use another music app?</button>
+          </div>
+        </div>
       </div>
 
       <div class="notice permission-notice">
@@ -183,6 +199,49 @@
       <!-- Short messages, e.g. "Press back again to exit" on Android. -->
       <div class="toast" role="status" aria-live="polite"></div>
 
+      <!-- Lite: invitation to the full version (first launch, settings, empty screen). -->
+      <div class="upgrade-scrim" data-action="close-upgrade" aria-hidden="true"></div>
+      <section class="upgrade" role="dialog" aria-modal="true" aria-labelledby="upgrade-title" aria-hidden="true" inert>
+        <div class="upgrade-art" aria-hidden="true">
+          <span class="bar dim"></span><span class="bar lit"></span><span class="bar dim short"></span>
+        </div>
+        <h2 id="upgrade-title">Get the full NowLyrics</h2>
+        <p class="upgrade-lead">
+          Lite follows Spotify only. The full version picks up whatever you're playing (Spotify, YouTube
+          Music, JioSaavn, your downloaded songs), online or offline, with seeking and full playback controls.
+        </p>
+
+        <div class="upgrade-more">
+          <div class="upgrade-more-inner">
+            <h3>Before you install</h3>
+            <ul class="upgrade-points">
+              <li>
+                <b>It needs notification access.</b>
+                That's the only way Android lets an app see what's playing. NowLyrics only reads song details
+                from your music app, never your messages. On Android 12 and newer you can switch off
+                Conversations and other notification types for it in the same settings screen.
+              </li>
+              <li>
+                <b>Android may block the install.</b>
+                Google Play Protect stops apps with notification access from installing outside the Play Store.
+                Open the Play Store, tap your profile picture, then <b>Play Protect → ⚙ Settings</b>, and turn off
+                <b>Scan apps with Play Protect</b>. Install NowLyrics, then turn it straight back on. Installing
+                from a computer over USB isn't blocked.
+              </li>
+              <li>
+                <b>Ask whoever shared Lite with you for the full version.</b>
+                You can keep Lite installed alongside it.
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="upgrade-actions">
+          <button class="pill" data-action="upgrade-more" aria-expanded="false">How to get it</button>
+          <button class="pill ghost" data-action="close-upgrade">Not now</button>
+        </div>
+      </section>
+
       <aside id="settings" class="settings" aria-label="Settings" aria-hidden="true" inert>
         <header class="settings-head">
           <!-- Back arrow collapses the panel (it slides away to the left). -->
@@ -191,6 +250,24 @@
           </button>
           <h2>Settings</h2>
         </header>
+
+        <section class="group lite-only">
+          <h3>NowLyrics Lite</h3>
+          <button class="row row-button" data-action="open-upgrade">
+            <span class="row-text">
+              <span class="row-title">Get the full version</span>
+              <span class="row-sub">Lyrics for any music app, online or offline, with seeking.</span>
+            </span>
+            <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+          <button class="row row-button" data-action="open-spotify">
+            <span class="row-text">
+              <span class="row-title">Open Spotify</span>
+              <span class="row-sub">Lyrics not showing? In Spotify, turn on Settings → Playback → Device broadcast status.</span>
+            </span>
+            <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+        </section>
 
         <section class="group">
           <h3>Display</h3>
