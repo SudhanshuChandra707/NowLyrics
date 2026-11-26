@@ -13,3 +13,9 @@ android/build/reports/
 .vs/
 *.user
 windows/publish/
+
+# Release signing key (never commit; back it up somewhere safe)
+android/keystore/
+*.jks
+*.keystore
+release/

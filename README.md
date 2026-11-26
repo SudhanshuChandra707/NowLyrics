@@ -46,4 +46,16 @@ $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
 ```
 On first launch, tap **Open settings** and enable NowLyrics under Notification access.
 
+Signed release APK (for sharing):
+```
+.\gradlew.bat assembleRelease    # → app/build/outputs/apk/release/app-release.apk
+```
+Signing uses `android/keystore/keystore.properties` and the `.jks` it points to. Both are
+gitignored. Back them up: future versions only install as updates if signed with the same key.
+Without them the release build comes out unsigned.
+
+Sharing note: in some countries (India included), Google Play Protect blocks installing apps that
+request notification access when the APK comes from a browser, messaging app or file manager.
+Installing over USB (`adb install NowLyrics-1.0.0.apk`) isn't affected.
+
 Licensing notes for the lyrics component and Monochrome styling: see `web/NOTICE`.
