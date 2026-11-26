@@ -847,8 +847,45 @@ html.oled .settings {
 .settings-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin: 0 -6px 0 4px;
+  gap: 6px;
+  margin: 0 0 0 -8px;
+}
+
+.settings-back svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---------- Toast ---------- */
+
+.toast {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: calc(28px + var(--sa-bottom));
+  max-width: calc(100% - 48px);
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: rgb(28 28 32 / 0.94);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.08),
+    0 10px 30px rgb(0 0 0 / 0.4);
+  color: var(--ink);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 12px) scale(0.96);
+  transition:
+    opacity 0.25s ease,
+    transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 .settings-head h2 {

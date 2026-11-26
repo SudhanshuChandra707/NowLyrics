@@ -2,6 +2,8 @@ package app.nowlyrics;
 
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -15,6 +17,25 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         enterImmersive();
+
+        // Back button: let the screen decide (close settings / "press back again to exit").
+        // window.__nowlyricsBack() returns "exit" only on the second back within 2 seconds.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView web = bridge != null ? bridge.getWebView() : null;
+                if (web == null) {
+                    finish();
+                    return;
+                }
+                web.evaluateJavascript(
+                    "(window.__nowlyricsBack ? window.__nowlyricsBack() : 'exit')",
+                    result -> {
+                        if ("\"exit\"".equals(result)) finish();
+                    }
+                );
+            }
+        });
     }
 
     @Override

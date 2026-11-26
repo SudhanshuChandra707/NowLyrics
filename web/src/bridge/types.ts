@@ -38,5 +38,7 @@ export interface Bridge {
   };
   /** Windows only. */
   toggleFullscreen?(): void;
+  /** Windows only: back to a normal window if full screen (Esc). */
+  leaveFullscreen?(): void;
   exit?(): void;
 }

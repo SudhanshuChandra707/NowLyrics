@@ -33,7 +33,8 @@ dotnet publish -p:PublishProfile=win-x64   # → windows/publish/NowLyrics/ (Now
 Keep `NowLyrics.exe` and the `web` folder together. Zip that folder to share it.
 
 Keys: Space play/pause · `[` / `]` lyrics earlier/later (saved per player) · S settings ·
-O OLED mode · F fullscreen · Esc close settings / quit. Click a lyric line to seek; in OLED mode
+O OLED mode · F fullscreen · Esc close settings / leave full screen (it never quits; use ✕) ·
+N / P next / previous song. Click a lyric line to seek; with Full-screen lyrics on
 click empty space to show or hide the artwork and controls.
 
 ## Android
@@ -45,6 +46,7 @@ $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
 .\gradlew.bat assembleDebug      # → app/build/outputs/apk/debug/app-debug.apk
 ```
 On first launch, tap **Open settings** and enable NowLyrics under Notification access.
+Back closes settings; otherwise press back twice to exit.
 
 Signed release APK (for sharing):
 ```

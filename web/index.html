@@ -173,19 +173,23 @@
         <button class="icon host-windows" data-action="fullscreen" aria-label="Toggle fullscreen (F)">
           <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
         </button>
-        <button class="icon host-windows" data-action="exit" aria-label="Close (Esc)">
+        <button class="icon host-windows" data-action="exit" aria-label="Close NowLyrics">
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </nav>
 
       <div class="scrim" data-action="close-settings" aria-hidden="true"></div>
 
+      <!-- Short messages, e.g. "Press back again to exit" on Android. -->
+      <div class="toast" role="status" aria-live="polite"></div>
+
       <aside id="settings" class="settings" aria-label="Settings" aria-hidden="true" inert>
         <header class="settings-head">
-          <h2>Settings</h2>
-          <button class="icon" data-action="close-settings" aria-label="Close settings">
-            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          <!-- Back arrow collapses the panel (it slides away to the left). -->
+          <button class="icon settings-back" data-action="close-settings" aria-label="Back (close settings)">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
           </button>
+          <h2>Settings</h2>
         </header>
 
         <section class="group">

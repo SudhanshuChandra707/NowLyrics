@@ -94,6 +94,9 @@ public partial class MainWindow : Window
                 case "toggleFullscreen":
                     ToggleFullscreen();
                     break;
+                case "leaveFullscreen": // Esc: never quits, only leaves full screen
+                    if (WindowStyle == WindowStyle.None) ToggleFullscreen();
+                    break;
                 case "exit":
                     Close();
                     break;

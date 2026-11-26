@@ -32,6 +32,7 @@ export function createWindowsBridge(): Bridge {
     next: () => send({ type: 'next' }),
     previous: () => send({ type: 'previous' }),
     toggleFullscreen: () => send({ type: 'toggleFullscreen' }),
+    leaveFullscreen: () => send({ type: 'leaveFullscreen' }),
     exit: () => send({ type: 'exit' }),
   };
 }

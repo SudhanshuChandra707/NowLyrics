@@ -264,6 +264,7 @@ const actions: Record<string, (btn?: HTMLElement) => void> = {
   next: () => bridge.next(),
   previous: () => bridge.previous(),
   fullscreen: () => bridge.toggleFullscreen?.(),
+  'leave-fullscreen': () => bridge.leaveFullscreen?.(),
   exit: () => bridge.exit?.(),
   grant: () => void bridge.permission?.request(),
 };
@@ -292,7 +293,7 @@ window.addEventListener('keydown', (e) => {
     s: 'open-settings',
     n: 'next',
     p: 'previous',
-    Escape: 'exit',
+    Escape: 'leave-fullscreen', // never quits: close the app with its ✕ or the window
   };
   const action = map[e.key];
   if (!action) return;
@@ -399,6 +400,33 @@ function hideNow() {
   ignoreMovesUntil = performance.now() + 700;
   goIdle();
 }
+
+// ---------- Toast & Android back button ----------
+
+const toastEl = $<HTMLElement>('.toast');
+let toastTimer: number | undefined;
+function showToast(text: string, ms = 2000) {
+  toastEl.textContent = text;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), ms);
+}
+
+// Called by the Android shell (MainActivity) on every back press. Back closes settings first;
+// otherwise the first press only warns, and a second press within 2 seconds exits.
+const BACK_TO_EXIT_MS = 2000;
+let lastBackAt = 0;
+(window as unknown as { __nowlyricsBack: () => 'handled' | 'exit' }).__nowlyricsBack = () => {
+  if (isSettingsOpen()) {
+    closeSettings();
+    return 'handled';
+  }
+  const now = Date.now();
+  if (now - lastBackAt < BACK_TO_EXIT_MS) return 'exit';
+  lastBackAt = now;
+  showToast('Press back again to exit', BACK_TO_EXIT_MS);
+  return 'handled';
+};
 
 // ---------- Boot ----------
 
