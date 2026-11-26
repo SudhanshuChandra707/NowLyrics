@@ -29,6 +29,8 @@ export function createWindowsBridge(): Bridge {
     },
     seek: (ms) => send({ type: 'seek', ms: Math.max(0, Math.round(ms)) }),
     togglePlay: () => send({ type: 'togglePlay' }),
+    next: () => send({ type: 'next' }),
+    previous: () => send({ type: 'previous' }),
     toggleFullscreen: () => send({ type: 'toggleFullscreen' }),
     exit: () => send({ type: 'exit' }),
   };

@@ -102,6 +102,22 @@ public class NowPlayingPlugin extends Plugin {
         call.resolve();
     }
 
+    @PluginMethod
+    public void next(PluginCall call) {
+        main.post(() -> {
+            if (active != null) active.getTransportControls().skipToNext();
+        });
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void previous(PluginCall call) {
+        main.post(() -> {
+            if (active != null) active.getTransportControls().skipToPrevious();
+        });
+        call.resolve();
+    }
+
     // ---------- Lifecycle ----------
 
     @Override

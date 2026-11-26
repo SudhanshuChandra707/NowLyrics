@@ -1,9 +1,15 @@
 /** User preferences shown in the settings sidebar, persisted per device. */
 export type TextSize = 'small' | 'default' | 'large';
+export type Accent = 'teal' | 'violet' | 'rose' | 'sunset';
+export const ACCENTS: Accent[] = ['teal', 'violet', 'rose', 'sunset'];
 
 export interface Settings {
   /** Pure black background. */
   oled: boolean;
+  /** Lyrics as Instagram-style direct messages. */
+  dm: boolean;
+  /** App accent colour (DM mode, switches). */
+  accent: Accent;
   /** Artwork and controls hide after a few seconds and the lyrics take over; taps toggle them. */
   fullscreen: boolean;
   /** Moods: word animations for the line being sung (combinable). */
@@ -25,6 +31,8 @@ const LEGACY_OLED_KEY = 'nowlyrics.oled';
 
 const DEFAULTS: Settings = {
   oled: false,
+  dm: false,
+  accent: 'teal',
   fullscreen: false,
   fisheye: false,
   drop: false,

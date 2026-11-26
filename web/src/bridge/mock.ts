@@ -45,6 +45,13 @@ export function createMockBridge(): Bridge {
       np.positionAtEpochMs = Date.now();
       push();
     },
+    // No real queue in the browser: previous restarts the song, next jumps near the end.
+    previous() {
+      this.seek(0);
+    },
+    next() {
+      this.seek(Math.max(0, (np.durationMs ?? 0) - 5000));
+    },
     togglePlay() {
       np.positionMs = currentPos();
       np.positionAtEpochMs = Date.now();

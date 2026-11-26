@@ -7,6 +7,8 @@ interface NowPlayingPlugin {
   start(): Promise<void>;
   seek(opts: { ms: number }): Promise<void>;
   togglePlay(): Promise<void>;
+  next(): Promise<void>;
+  previous(): Promise<void>;
   addListener(
     event: 'nowPlaying',
     cb: (e: { playing: NowPlaying | null }) => void,
@@ -31,6 +33,8 @@ export function createAndroidBridge(): Bridge {
     },
     seek: (ms) => void NowPlayingNative.seek({ ms: Math.max(0, Math.round(ms)) }),
     togglePlay: () => void NowPlayingNative.togglePlay(),
+    next: () => void NowPlayingNative.next(),
+    previous: () => void NowPlayingNative.previous(),
     permission: {
       check: async () => (await NowPlayingNative.hasPermission()).granted,
       request: () => NowPlayingNative.requestPermission(),

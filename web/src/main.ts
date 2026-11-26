@@ -1,15 +1,17 @@
 import '@fontsource-variable/inter';
 import './styles.css';
+import './dm.css';
 import { Backdrop } from './background';
 import { createAndroidBridge, isAndroidHost } from './bridge/android';
 import { createMockBridge } from './bridge/mock';
 import type { Bridge, NowPlaying } from './bridge/types';
 import { createWindowsBridge, isWindowsHost } from './bridge/windows';
 import { PlaybackClock } from './clock';
+import { DmView } from './dmView';
 import { FocusLayout } from './focusLayout';
 import { LyricsView } from './lyricsView';
 import { normalize } from './normalize';
-import { loadSettings, saveSettings, TEXT_SCALE, type Settings, type TextSize } from './settings';
+import { ACCENTS, loadSettings, saveSettings, TEXT_SCALE, type Accent, type Settings, type TextSize } from './settings';
 import { WordMotion, type Moods } from './wordMotion';
 
 const $ = <T extends Element>(sel: string) => document.querySelector<T>(sel)!;
@@ -30,7 +32,9 @@ document.documentElement.classList.add(`host-${bridge.platform}`);
 
 const clock = new PlaybackClock();
 const backdrop = new Backdrop($('#backdrop'));
-const lyrics = new LyricsView($('.lyrics-host'), (lyricMs) => bridge.seek(clock.toPlayerTime(lyricMs)));
+const seekToLyric = (lyricMs: number) => bridge.seek(clock.toPlayerTime(lyricMs));
+const lyrics = new LyricsView($('.lyrics-host'), seekToLyric);
+const dm = new DmView($('section.dm'), seekToLyric);
 
 let current: NowPlaying | null = null;
 
@@ -39,8 +43,10 @@ function render(raw: NowPlaying | null) {
   current = np;
   clock.update(np);
   lyrics.setTrack(np);
+  dm.setTrack(np);
 
   if (app.dataset.state !== 'permission') app.dataset.state = np ? 'playing' : 'empty';
+  paintSeek(true);
   app.classList.toggle('paused', !np?.isPlaying);
   showOffset();
   if (!np) return;
@@ -95,9 +101,64 @@ const moodsOf = (s: Settings): Moods => ({ fisheye: s.fisheye, drop: s.drop, foc
 const frame = () => {
   const t = clock.now();
   if (current) lyrics.tick(t);
-  wordMotion.tick(lyrics.element, t, current ? moodsOf(settings) : NO_MOODS);
+  // DM mode draws its own messages; the (hidden) lyrics element only supplies the data.
+  wordMotion.tick(lyrics.element, t, current && !settings.dm ? moodsOf(settings) : NO_MOODS);
+  if (current && settings.dm) dm.tick(lyrics.element, t);
+  if (current && !app.classList.contains('idle')) paintSeek();
   requestAnimationFrame(frame);
 };
+
+// ---------- Seek bar ----------
+// Shows where the player is (no lyric offset). Dragging previews the time; letting go seeks.
+
+const seekBox = $<HTMLElement>('.seek');
+const seekRange = $<HTMLInputElement>('.seek-range');
+const elapsedEl = $<HTMLElement>('.seek-elapsed');
+const remainingEl = $<HTMLElement>('.seek-remaining');
+let scrubbing = false;
+// Right after a seek the player can take a moment to report its new position: hold the
+// bar where it was dropped instead of letting it jump back.
+let held: { ms: number; at: number } | null = null;
+let lastSeekPaint = 0;
+
+const fmtTime = (ms: number) => {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+function paintSeek(force = false) {
+  const now = performance.now();
+  if (!force && now - lastSeekPaint < 100) return;
+  lastSeekPaint = now;
+  const d = clock.durationMs;
+  seekBox.classList.toggle('no-duration', !d);
+  if (!d) return;
+  if (seekRange.max !== String(d)) seekRange.max = String(d);
+  let pos = clock.playerNow();
+  if (held) {
+    const expected = held.ms + (current?.isPlaying ? now - held.at : 0);
+    if (Math.abs(pos - expected) < 1500 || now - held.at > 2500) held = null;
+    else pos = expected;
+  }
+  const v = scrubbing ? Number(seekRange.value) : Math.min(pos, d);
+  if (!scrubbing) seekRange.value = String(Math.round(v));
+  seekRange.style.setProperty('--p', `${(v / d) * 100}%`);
+  elapsedEl.textContent = fmtTime(v);
+  remainingEl.textContent = `-${fmtTime(d - v)}`;
+}
+
+seekRange.addEventListener('input', () => {
+  scrubbing = true;
+  paintSeek(true);
+  wake();
+});
+seekRange.addEventListener('change', () => {
+  const ms = Number(seekRange.value);
+  bridge.seek(ms);
+  held = { ms, at: performance.now() };
+  scrubbing = false;
+  paintSeek(true);
+});
 
 // ---------- Settings ----------
 
@@ -105,7 +166,9 @@ let settings: Settings = loadSettings();
 /** Full-screen lyrics: artwork and controls hide when idle; taps on empty space toggle them. */
 const isFullscreen = () => settings.fullscreen;
 const settingsPanel = $<HTMLElement>('#settings');
-const gearButton = $<HTMLButtonElement>('[data-action="open-settings"]');
+// Every button that opens settings (top-left gear, DM back arrow, DM "+").
+const settingsButtons = [...document.querySelectorAll<HTMLElement>('[data-action="open-settings"]')];
+let settingsOpener: HTMLElement | null = null;
 const moodsMaster = $<HTMLInputElement>('input[data-master="moods"]');
 
 function applySettings(next: Settings) {
@@ -116,6 +179,8 @@ function applySettings(next: Settings) {
   const html = document.documentElement;
   html.classList.toggle('oled', next.oled);
   html.classList.toggle('fullscreen', next.fullscreen);
+  html.classList.toggle('dm-mode', next.dm);
+  html.dataset.accent = next.accent;
   html.style.setProperty('--text-scale', String(TEXT_SCALE[next.textSize]));
   lyrics.setOptions({ blur: next.blur, hidePlayed: next.hidePlayed, moods: moodsOf(next) });
 
@@ -130,9 +195,12 @@ function applySettings(next: Settings) {
   for (const b of settingsPanel.querySelectorAll<HTMLElement>('[data-action="text-size"]')) {
     b.setAttribute('aria-checked', String(b.dataset.value === next.textSize));
   }
+  for (const b of settingsPanel.querySelectorAll<HTMLElement>('[data-action="accent"]')) {
+    b.setAttribute('aria-checked', String(b.dataset.value === next.accent));
+  }
 
-  // Leaving full-screen mode: bring the artwork back (and shrink zoomed lyrics) right away.
-  if (prev.fullscreen !== next.fullscreen) wake();
+  // Leaving full-screen mode or switching DM: bring the artwork back (and shrink zoomed lyrics).
+  if (prev.fullscreen !== next.fullscreen || prev.dm !== next.dm) wake();
 
   // Lyrics area or text size changed: settle the current line into its new spot.
   if (prev.fullscreen !== next.fullscreen || prev.textSize !== next.textSize) {
@@ -142,11 +210,12 @@ function applySettings(next: Settings) {
 
 const isSettingsOpen = () => app.classList.contains('settings-open');
 
-function openSettings() {
+function openSettings(opener?: HTMLElement) {
+  settingsOpener = opener ?? null;
   app.classList.add('settings-open');
   settingsPanel.removeAttribute('inert');
   settingsPanel.setAttribute('aria-hidden', 'false');
-  gearButton.setAttribute('aria-expanded', 'true');
+  for (const b of settingsButtons) b.setAttribute('aria-expanded', 'true');
   wake();
   settingsPanel.querySelector<HTMLElement>('[data-action="close-settings"]')?.focus({ preventScroll: true });
 }
@@ -156,8 +225,10 @@ function closeSettings() {
   app.classList.remove('settings-open');
   settingsPanel.setAttribute('inert', '');
   settingsPanel.setAttribute('aria-hidden', 'true');
-  gearButton.setAttribute('aria-expanded', 'false');
-  gearButton.focus({ preventScroll: true });
+  for (const b of settingsButtons) b.setAttribute('aria-expanded', 'false');
+  // Return focus to whichever button opened it, or the one visible in this layout.
+  const visible = settingsButtons.find((b) => b.offsetParent !== null);
+  (settingsOpener?.offsetParent ? settingsOpener : visible)?.focus({ preventScroll: true });
   wake();
 }
 
@@ -179,13 +250,19 @@ const actions: Record<string, (btn?: HTMLElement) => void> = {
   earlier: () => (clock.nudge(-100), showOffset()),
   later: () => (clock.nudge(100), showOffset()),
   oled: () => applySettings({ ...settings, oled: !settings.oled }),
-  'open-settings': () => (isSettingsOpen() ? closeSettings() : openSettings()),
+  'open-settings': (btn) => (isSettingsOpen() ? closeSettings() : openSettings(btn)),
   'close-settings': () => closeSettings(),
   'text-size': (btn) => {
     const value = btn?.dataset.value as TextSize | undefined;
     if (value && value in TEXT_SCALE) applySettings({ ...settings, textSize: value });
   },
+  accent: (btn) => {
+    const value = btn?.dataset.value as Accent | undefined;
+    if (value && ACCENTS.includes(value)) applySettings({ ...settings, accent: value });
+  },
   play: () => bridge.togglePlay(),
+  next: () => bridge.next(),
+  previous: () => bridge.previous(),
   fullscreen: () => bridge.toggleFullscreen?.(),
   exit: () => bridge.exit?.(),
   grant: () => void bridge.permission?.request(),
@@ -213,6 +290,8 @@ window.addEventListener('keydown', (e) => {
     F11: 'fullscreen',
     o: 'oled',
     s: 'open-settings',
+    n: 'next',
+    p: 'previous',
     Escape: 'exit',
   };
   const action = map[e.key];
@@ -231,7 +310,11 @@ const focus = new FocusLayout(app, $('.lyrics-pane'), $('.lyrics-host'));
 
 /** Full screen + asleep + two-column layout: let the lyrics take over the screen. */
 const shouldExpand = () =>
-  isFullscreen() && app.classList.contains('idle') && !portraitLayout.matches && app.dataset.state === 'playing';
+  isFullscreen() &&
+  !settings.dm &&
+  app.classList.contains('idle') &&
+  !portraitLayout.matches &&
+  app.dataset.state === 'playing';
 
 let idleTimer: number | undefined;
 function goIdle() {
@@ -241,6 +324,7 @@ function goIdle() {
 }
 function wake() {
   app.classList.remove('idle');
+  if (current) paintSeek(true);
   focus.setExpanded(false);
   clearTimeout(idleTimer);
   idleTimer = window.setTimeout(goIdle, isFullscreen() ? FULLSCREEN_REVEAL_MS : IDLE_MS);
@@ -298,7 +382,7 @@ window.addEventListener(
       wake(); // a control: keep the UI up while it's being used
       return;
     }
-    if (pathHas(e, '.lyrics-line')) {
+    if (pathHas(e, '.lyrics-line, .msg')) {
       if (!app.classList.contains('idle')) wake(); // if the UI is up, keep it up a little longer
       return; // let am-lyrics seek
     }

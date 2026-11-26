@@ -26,6 +26,9 @@ export interface Bridge {
   start(onUpdate: (np: NowPlaying | null) => void): Promise<void>;
   seek(ms: number): void;
   togglePlay(): void;
+  /** Skip to the next / previous track in the player. */
+  next(): void;
+  previous(): void;
   /** Android only: notification-listener access, needed to read media sessions. */
   permission?: {
     check(): Promise<boolean>;

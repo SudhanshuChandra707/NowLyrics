@@ -58,6 +58,18 @@ public sealed class MediaWatcher : IDisposable
         if (s != null) await s.TryTogglePlayPauseAsync();
     }
 
+    public async Task NextAsync()
+    {
+        var s = _active;
+        if (s != null) await s.TrySkipNextAsync();
+    }
+
+    public async Task PreviousAsync()
+    {
+        var s = _active;
+        if (s != null) await s.TrySkipPreviousAsync();
+    }
+
     private void Resubscribe()
     {
         lock (_subscribed)

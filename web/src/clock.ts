@@ -27,6 +27,15 @@ export class PlaybackClock {
     return Math.max(0, pos);
   }
 
+  /** Where the player itself is (no lyric offset), for the seek bar. */
+  playerNow(): number {
+    return this.toPlayerTime(this.now());
+  }
+
+  get durationMs(): number {
+    return this.np?.durationMs ?? 0;
+  }
+
   /** Song position without the offset, for converting a lyric timestamp back into a seek. */
   toPlayerTime(lyricMs: number) {
     return Math.max(0, lyricMs - this.offsetMs);

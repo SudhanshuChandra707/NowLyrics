@@ -85,6 +85,12 @@ public partial class MainWindow : Window
                 case "togglePlay":
                     await _watcher.TogglePlayAsync();
                     break;
+                case "next":
+                    await _watcher.NextAsync();
+                    break;
+                case "previous":
+                    await _watcher.PreviousAsync();
+                    break;
                 case "toggleFullscreen":
                     ToggleFullscreen();
                     break;
