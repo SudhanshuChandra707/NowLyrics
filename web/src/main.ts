@@ -4,6 +4,7 @@ import './dm.css';
 import './lite.css';
 import { Backdrop } from './background';
 import { createAndroidBridge, isAndroidHost } from './bridge/android';
+import { createExtensionBridge, isExtensionHost } from './bridge/extension';
 import { createMockBridge } from './bridge/mock';
 import type { Bridge, EditionInfo, NowPlaying } from './bridge/types';
 import { createWindowsBridge, isWindowsHost } from './bridge/windows';
@@ -28,7 +29,9 @@ const bridge: Bridge = isWindowsHost()
   ? createWindowsBridge()
   : isAndroidHost()
     ? createAndroidBridge()
-    : createMockBridge();
+    : isExtensionHost()
+      ? createExtensionBridge()
+      : createMockBridge();
 document.documentElement.classList.add(`host-${bridge.platform}`);
 
 const clock = new PlaybackClock();
@@ -89,6 +92,15 @@ function prettyAppName(id: string) {
     'firefox.exe': 'Firefox',
     'com.apple.android.music': 'Apple Music',
     'com.amazon.mp3': 'Amazon Music',
+    'music.youtube.com': 'YouTube Music',
+    'youtube.com': 'YouTube',
+    'open.spotify.com': 'Spotify',
+    'soundcloud.com': 'SoundCloud',
+    'music.apple.com': 'Apple Music',
+    'jiosaavn.com': 'JioSaavn',
+    'gaana.com': 'Gaana',
+    'deezer.com': 'Deezer',
+    'listen.tidal.com': 'TIDAL',
   };
   const key = id.toLowerCase();
   if (known[key]) return known[key];

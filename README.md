@@ -69,4 +69,19 @@ Sharing note: in some countries (India included), Google Play Protect blocks ins
 request notification access when the APK comes from a browser, messaging app or file manager.
 Installing over USB (`adb install NowLyrics-1.0.0.apk`) isn't affected.
 
+## Browser extension (Chrome, Brave, Edge)
+Shows lyrics for music playing in browser tabs: YouTube, YouTube Music, Spotify Web, SoundCloud,
+Apple Music, JioSaavn, Gaana, Deezer, TIDAL and Amazon Music.
+```
+npm run build:extension          # → browser-extension/dist (zip it to share)
+```
+Install: open `chrome://extensions` (or `brave://extensions`), turn on **Developer mode**, click
+**Load unpacked** and pick the `dist` folder (unzip first if shared as a zip). Click the NowLyrics
+toolbar icon to open the lyrics window; press F for full screen.
+
+How it works: `page-hook.js` runs inside the music sites and reads what they publish for the
+browser's media controls plus the playing `<audio>`/`<video>` element (exact position).
+`content.js` relays to `background.js`, which picks the playing tab and feeds the lyrics window.
+Play/pause and seeking work everywhere; previous/next press the site's own buttons where known.
+
 Licensing notes for the lyrics component and Monochrome styling: see `web/NOTICE`.

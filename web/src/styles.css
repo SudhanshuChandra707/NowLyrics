@@ -710,7 +710,8 @@ html.dm-mode #app[data-state='playing'] .gear-fab {
   display: none;
 }
 
-html:not(.host-windows) .host-windows {
+/* Window buttons (full screen / close): Windows app and the browser extension's window. */
+html:not(.host-windows):not(.host-extension) .host-windows {
   display: none;
 }
 

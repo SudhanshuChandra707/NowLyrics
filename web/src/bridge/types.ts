@@ -18,7 +18,7 @@ export interface NowPlaying {
   artwork?: string;
 }
 
-export type Platform = 'windows' | 'android' | 'web';
+export type Platform = 'windows' | 'android' | 'web' | 'extension';
 
 /** full: any player (notification access). lite: Spotify broadcasts only, no seeking. */
 export type Edition = 'full' | 'lite';

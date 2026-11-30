@@ -164,9 +164,42 @@ function injectTweaks(el: HTMLElement) {
       style.id = 'nowlyrics-fullscreen-tweaks';
       style.textContent = FULLSCREEN_TWEAKS;
       root.appendChild(style);
+      watchFooter(root);
       return;
     }
     if (++attempts < 24) requestAnimationFrame(tryInject);
   };
   tryInject();
+}
+
+// ---------- Credits footer under the lyrics ----------
+// am-lyrics ends every song with "am-lyrics v1.9.2 • Star me on GitHub" (its own repo). Keep that
+// credit but label the link "Visit", and add a line linking to the NowLyrics author.
+
+const AUTHOR_URL = 'https://github.com/SudhanshuChandra707';
+
+function tweakFooter(root: ShadowRoot) {
+  const version = root.querySelector<HTMLElement>('.lyrics-footer .version-info');
+  if (!version) return;
+  const link = version.querySelector<HTMLAnchorElement>('a[href*="apple-music-web-components"]');
+  if (link && link.textContent?.trim() !== 'Visit') link.textContent = 'Visit';
+  if (!version.parentElement?.querySelector('.nowlyrics-credit')) {
+    const line = document.createElement('span');
+    line.className = 'version-info nowlyrics-credit';
+    line.style.marginTop = '8px';
+    const a = document.createElement('a');
+    a.href = AUTHOR_URL;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = 'Star me on GitHub';
+    line.appendChild(a);
+    version.after(line);
+  }
+}
+
+/** The footer is rebuilt when lyrics reload or the source is switched: re-apply each time. */
+function watchFooter(root: ShadowRoot) {
+  tweakFooter(root);
+  // Cheap and idempotent: once applied, re-running finds nothing to change (no loop).
+  new MutationObserver(() => tweakFooter(root)).observe(root, { childList: true, subtree: true });
 }
