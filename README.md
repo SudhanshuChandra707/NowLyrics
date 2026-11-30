@@ -3,7 +3,22 @@
 Full-screen, word-synced lyrics for whatever you're playing, with an Apple Music-style glow.
 NowLyrics detects the song on your device (Spotify, YouTube Music, JioSaavn, your browser…),
 finds its lyrics and lights them up word by word as they're sung. Includes OLED mode, DM mode
-(lyrics as Instagram-style messages), Moods (Fisheye, Drop, Focus, Wave) and accent colours.
+(lyrics as Instagram-style messages), Moods (Fisheye, Drop, Focus, Wave), lyrics fonts
+(including one made for Hindi lyrics) and accent colours.
+
+<p align="center">
+  <img src="docs/screenshots/windows-desktop.jpg" alt="NowLyrics on Windows: album art on the left, lyrics on the right in the Typewriter font, with the current words lit up" width="860">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/android-lyrics.jpg" alt="NowLyrics on Android in OLED mode: the line being sung glows word by word on a black background" width="260">
+  &nbsp;
+  <img src="docs/screenshots/android-dm-mode.jpg" alt="DM mode: lyrics arrive as Instagram-style chat bubbles under the song's artwork" width="260">
+  &nbsp;
+  <img src="docs/screenshots/android-settings.jpg" alt="Settings: OLED mode, DM mode, full-screen lyrics, accent colours and Moods" width="260">
+</p>
+
+<p align="center"><sub>Windows app with the Typewriter font &nbsp;·&nbsp; Android: OLED mode, DM mode and settings</sub></p>
 
 | Edition | For | File |
 |---|---|---|
