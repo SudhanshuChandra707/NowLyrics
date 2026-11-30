@@ -271,3 +271,94 @@ html.oled .upgrade {
 .upgrade.expanded [data-action='upgrade-more'] {
   display: none;
 }
+
+/* ---------- Settings: About & open-source licences ---------- */
+
+.about-card {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.05);
+  display: grid;
+  gap: 6px;
+}
+
+.about-card p {
+  margin: 0;
+}
+
+.about-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.about-version {
+  margin-left: 4px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-faint);
+}
+
+.about-by,
+.about-privacy,
+.lic-note {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink-dim);
+}
+
+.settings a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.licences-title {
+  margin-top: 18px !important;
+}
+
+.licences {
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.05);
+}
+
+.licences details + details {
+  border-top: 1px solid rgb(255 255 255 / 0.06);
+}
+
+.licences summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.licences summary::-webkit-details-marker {
+  display: none;
+}
+
+.licences .lic {
+  flex: none;
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+}
+
+.licences .lic-note {
+  margin: 0 14px 8px;
+}
+
+.licences pre {
+  margin: 0 14px 14px;
+  max-height: 240px;
+  overflow: auto;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.3);
+  font: 0.7rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--ink-dim);
+  white-space: pre-wrap;
+  user-select: text;
+}

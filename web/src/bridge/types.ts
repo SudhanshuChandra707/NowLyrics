@@ -50,6 +50,8 @@ export interface Bridge {
   };
   /** Windows only. */
   toggleFullscreen?(): void;
+  /** Open an http(s) link in the system browser (Windows: otherwise it opens in-app). */
+  openExternal?(url: string): void;
   /** Windows only: back to a normal window if full screen (Esc). */
   leaveFullscreen?(): void;
   exit?(): void;

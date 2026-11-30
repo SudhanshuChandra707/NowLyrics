@@ -433,6 +433,49 @@ function hideNow() {
   goIdle();
 }
 
+// ---------- Settings: open-source licences ----------
+// Licence texts ship with every app (web/public/licenses) and load when a row is opened.
+for (const d of document.querySelectorAll<HTMLDetailsElement>('.licences details[data-licence]')) {
+  d.addEventListener('toggle', () => {
+    const pre = d.querySelector('pre');
+    if (!d.open || !pre || pre.textContent) return;
+    pre.textContent = 'Loading…';
+    fetch(`./licenses/${d.dataset.licence}`)
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+      .then((text) => (pre.textContent = text))
+      .catch(() => (pre.textContent = 'Could not load this licence text.'));
+  });
+}
+
+// ---------- Links ----------
+// Links come from our footer and from lyric providers (songwriter credits). Only plain web
+// links are allowed (no javascript: or other schemes), and on Windows they open in the default
+// browser instead of a bare in-app window. Android and the extension already open them outside.
+window.addEventListener(
+  'click',
+  (e) => {
+    const link = e.composedPath().find((n): n is HTMLAnchorElement => n instanceof HTMLAnchorElement);
+    if (!link || !link.getAttribute('href')) return;
+    let url: URL;
+    try {
+      url = new URL(link.href);
+    } catch {
+      e.preventDefault();
+      return;
+    }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (bridge.openExternal) {
+      e.preventDefault();
+      bridge.openExternal(url.href);
+    }
+  },
+  { capture: true },
+);
+
 // ---------- Toast & Android back button ----------
 
 const toastEl = $<HTMLElement>('.toast');

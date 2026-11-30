@@ -33,6 +33,7 @@ export function createWindowsBridge(): Bridge {
     previous: () => send({ type: 'previous' }),
     toggleFullscreen: () => send({ type: 'toggleFullscreen' }),
     leaveFullscreen: () => send({ type: 'leaveFullscreen' }),
+    openExternal: (url) => send({ type: 'openExternal', url }),
     exit: () => send({ type: 'exit' }),
   };
 }

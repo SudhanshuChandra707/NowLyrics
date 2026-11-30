@@ -8,6 +8,9 @@ namespace NowLyrics.Desktop;
 public partial class MainWindow : Window
 {
     private const string VirtualHost = "app.nowlyrics";
+    private const string DevOrigin = "http://localhost:5173";
+    /// <summary>The only page allowed in this window (and allowed to send it commands).</summary>
+    private string _appOrigin = $"https://{VirtualHost}";
     private readonly MediaWatcher _watcher = new();
     private NowPlayingDto? _last;
     private bool _pageReady;
@@ -36,10 +39,28 @@ public partial class MainWindow : Window
         core.Settings.AreDevToolsEnabled = false;
 #endif
         core.WebMessageReceived += OnWebMessage;
-        core.NavigationStarting += (_, _) => _pageReady = false;
+
+        // Security: keep this window on NowLyrics' own page. Web links (e.g. songwriter credits)
+        // open in the default browser; anything else is refused. No pop-up windows either.
+        core.NavigationStarting += (_, e) =>
+        {
+            if (IsAppUrl(e.Uri))
+            {
+                _pageReady = false;
+                return;
+            }
+            e.Cancel = true;
+            OpenExternal(e.Uri);
+        };
+        core.NewWindowRequested += (_, e) =>
+        {
+            e.Handled = true;
+            OpenExternal(e.Uri);
+        };
 
         // `NowLyrics.exe --dev` loads the Vite dev server (npm run dev) for live reload.
         var dev = Environment.GetCommandLineArgs().Contains("--dev");
+        if (dev) _appOrigin = DevOrigin;
         if (dev)
         {
             core.Navigate("http://localhost:5173/");
@@ -66,8 +87,29 @@ public partial class MainWindow : Window
         Web.CoreWebView2.PostWebMessageAsJson(json);
     }
 
+    private bool IsAppUrl(string uri) =>
+        uri.StartsWith(_appOrigin + "/", StringComparison.OrdinalIgnoreCase) ||
+        uri.Equals(_appOrigin, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Opens http(s) links in the user's default browser; ignores anything else.</summary>
+    private static void OpenExternal(string? uri)
+    {
+        if (!Uri.TryCreate(uri, UriKind.Absolute, out var u)) return;
+        if (u.Scheme != Uri.UriSchemeHttps && u.Scheme != Uri.UriSchemeHttp) return;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Could not open link: {ex.Message}");
+        }
+    }
+
     private async void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
+        // Only NowLyrics' own page may send commands.
+        if (!IsAppUrl(e.Source)) return;
         try
         {
             using var doc = JsonDocument.Parse(e.WebMessageAsJson);
@@ -96,6 +138,9 @@ public partial class MainWindow : Window
                     break;
                 case "leaveFullscreen": // Esc: never quits, only leaves full screen
                     if (WindowStyle == WindowStyle.None) ToggleFullscreen();
+                    break;
+                case "openExternal":
+                    OpenExternal(root.GetProperty("url").GetString());
                     break;
                 case "exit":
                     Close();
