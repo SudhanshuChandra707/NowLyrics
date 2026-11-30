@@ -7,6 +7,34 @@ type AmLyricsElement = HTMLElement & {
   paused: boolean;
 };
 
+// ---------- Hindi (and other Indic) words ----------
+// For a short word that is held for a while, am-lyrics splits the word into one inline-block per
+// code point so each letter can grow and glow. In Devanagari a vowel sign or anusvara (ी ो ं…)
+// is its own code point, so it ends up in a box away from its consonant and the browser draws it
+// on a dotted circle: "न◌ी◌ंद◌ो◌ं". am-lyrics already skips this effect for Arabic and Hebrew;
+// do the same for any word where letters are built from more than one code point. Such words keep
+// the normal word wipe; Latin, Chinese, Japanese and Korean words are unaffected.
+// (Patches am-lyrics 1.9.2's static characterMotionMode; the package version is pinned for it.)
+
+type MotionMode = (text: string, durationMs: number, background?: boolean) => string;
+const AmLyricsClass = customElements.get('am-lyrics') as
+  | (CustomElementConstructor & { characterMotionMode?: MotionMode })
+  | undefined;
+const graphemes = 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+
+/** True when splitting `text` per code point would break a letter apart. */
+function splitsLetters(text: string) {
+  if (graphemes) return Array.from(text).length !== Array.from(graphemes.segment(text)).length;
+  return /[\p{M}‌‍]/u.test(text);
+}
+
+const originalMotionMode = AmLyricsClass?.characterMotionMode;
+if (AmLyricsClass && typeof originalMotionMode === 'function') {
+  AmLyricsClass.characterMotionMode = function (text, durationMs, background = false) {
+    return splitsLetters(text.trim()) ? 'none' : originalMotionMode.call(this, text, durationMs, background);
+  };
+}
+
 /**
  * Shadow-root tweaks Monochrome injects for its fullscreen lyrics.
  * Adapted from monochrome-music/monochrome js/lyrics.js (applyFullscreenLyricsShadowTweaks), Apache-2.0.
@@ -64,6 +92,32 @@ const FULLSCREEN_TWEAKS = `
   }
   :host(.mood-focus) .lyrics-line:not(.active)[data-focus-distance='2'] {
     opacity: 0.07 !important;
+  }
+  /* Credits footer stays in the app font whatever the Lyrics font is. */
+  .lyrics-footer {
+    font-family: var(--font-family);
+    font-size-adjust: none;
+    font-synthesis-weight: auto;
+    letter-spacing: normal;
+  }
+  /* Credits footer: the am-lyrics line smaller, the NowLyrics line under it. */
+  .lyrics-footer .amlyrics-credit {
+    font-size: 0.72em;
+    opacity: 0.75;
+  }
+  .lyrics-footer .amlyrics-credit a {
+    font-size: 0.85em;
+  }
+  .lyrics-footer .nowlyrics-credit {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+  .lyrics-footer .nowlyrics-credit a,
+  .lyrics-footer .nowlyrics-credit b {
+    white-space: nowrap;
   }
 `;
 
@@ -174,25 +228,50 @@ function injectTweaks(el: HTMLElement) {
 
 // ---------- Credits footer under the lyrics ----------
 // am-lyrics ends every song with "am-lyrics v1.9.2 • Star me on GitHub" (its own repo). Keep that
-// credit but label the link "Visit", and add a line linking to the NowLyrics author.
+// credit (smaller, with the link labelled "Visit") and add a NowLyrics line under it:
+// app version, author, GitHub and Instagram.
 
+const APP_VERSION = '1.1.0';
+const AUTHOR_NAME = 'Shudd';
 const AUTHOR_URL = 'https://github.com/SudhanshuChandra707';
+const INSTAGRAM_URL = 'https://www.instagram.com/sudhanshu_chandra1?jplx=MTFlcmZwenNmN3Ayaw==';
+
+function footerLink(href: string, text: string) {
+  const a = document.createElement('a');
+  a.href = href;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.textContent = text;
+  return a;
+}
+
+function bold(text: string) {
+  const b = document.createElement('b');
+  b.style.fontWeight = '750';
+  b.textContent = text;
+  return b;
+}
 
 function tweakFooter(root: ShadowRoot) {
-  const version = root.querySelector<HTMLElement>('.lyrics-footer .version-info');
+  const version = root.querySelector<HTMLElement>('.lyrics-footer .version-info:not(.nowlyrics-credit)');
   if (!version) return;
+  version.classList.add('amlyrics-credit');
   const link = version.querySelector<HTMLAnchorElement>('a[href*="apple-music-web-components"]');
   if (link && link.textContent?.trim() !== 'Visit') link.textContent = 'Visit';
   if (!version.parentElement?.querySelector('.nowlyrics-credit')) {
     const line = document.createElement('span');
     line.className = 'version-info nowlyrics-credit';
-    line.style.marginTop = '8px';
-    const a = document.createElement('a');
-    a.href = AUTHOR_URL;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.textContent = 'Star me on GitHub';
-    line.appendChild(a);
+    const row = (...parts: (string | Node)[]) => {
+      const span = document.createElement('span');
+      span.className = 'credit-row';
+      span.append(...parts);
+      return span;
+    };
+    line.append(
+      row('App version ', bold(APP_VERSION)),
+      row('App by ', bold(AUTHOR_NAME)),
+      row(footerLink(AUTHOR_URL, 'Star me on GitHub'), ' • ', footerLink(INSTAGRAM_URL, 'INSTAGRAM')),
+    );
     version.after(line);
   }
 }

@@ -25,6 +25,15 @@ licensed under the Apache License, Version 2.0:
 Changes: rules re-scoped to this app's markup; the backdrop uses blurred cover
 art instead of Monochrome's visualizer.
 
-Font
-----
+Fonts
+-----
 Inter (via @fontsource-variable/inter), SIL Open Font License 1.1.
+Noto Sans Devanagari (via @fontsource-variable/noto-sans-devanagari), Copyright 2022 The
+Noto Project Authors, SIL Open Font License 1.1: used for Hindi and other Devanagari text.
+Lyrics font choices, bundled unmodified:
+- Special Elite (via @fontsource/special-elite), Copyright (c) 2010 Brian J. Bonislawsky
+  DBA Astigmatic (AOETI), Apache License 2.0.
+- Dancing Script (via @fontsource-variable/dancing-script), Copyright 2016 The Dancing
+  Script Project Authors, SIL Open Font License 1.1.
+- Playfair Display (via @fontsource-variable/playfair-display), Copyright 2017 The
+  Playfair Display Project Authors, SIL Open Font License 1.1.

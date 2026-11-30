@@ -4,8 +4,10 @@
  */
 :root {
   color-scheme: dark;
-  --font-family: 'Inter Variable', 'Inter', 'Noto Sans', system-ui, -apple-system, 'Segoe UI', roboto,
-    sans-serif;
+  /* Noto Sans Devanagari (bundled) draws Hindi and other Devanagari text, which Inter lacks. */
+  --font-family: 'Inter Variable', 'Inter', 'Noto Sans Devanagari Variable', 'Noto Sans', system-ui,
+    -apple-system, 'Segoe UI', roboto, sans-serif;
+  --devanagari: 'Noto Sans Devanagari Variable';
   --fs-accent-rgb: 120 130 160;
   --ink: #f6f4ef;
   --ink-dim: rgb(246 244 239 / 0.62);
@@ -245,7 +247,9 @@ body {
   max-width: 100%;
   overflow: hidden;
   background: transparent !important;
-  font-family: var(--font-family);
+  font-family: var(--lyric-font);
+  font-size-adjust: var(--lyric-adjust);
+  font-synthesis-weight: var(--lyric-synthesis);
   isolation: isolate;
   animation: lyrics-in 0.6s ease both;
 
@@ -263,7 +267,48 @@ body {
   --lyplus-active-color: #f6f4ef;
 
   line-height: 1.32;
-  letter-spacing: -0.04em;
+  letter-spacing: var(--lyric-tracking);
+}
+
+/* ---------- Lyrics font (Settings → Lyrics font) ----------
+   Only the lyrics and DM bubbles change; the rest of the app stays in Inter. Every choice falls
+   back to Noto Sans Devanagari for Hindi lines. */
+:root {
+  --lyric-font: var(--font-family);
+  --lyric-tracking: -0.04em;
+  --lyric-adjust: none;
+  --lyric-synthesis: auto;
+}
+
+/* Typewriter: Special Elite has a single weight; never smear a fake bold over its inked look. */
+html[data-font='typewriter'] {
+  --lyric-font: 'Special Elite', var(--devanagari), 'Courier New', monospace;
+  --lyric-tracking: 0;
+  --lyric-synthesis: none;
+}
+
+/* Cursive: tracking would break the joined letters; its small x-height is scaled up to read
+   as large as the other fonts. */
+html[data-font='cursive'] {
+  --lyric-font: 'Dancing Script Variable', var(--devanagari), cursive;
+  --lyric-tracking: 0;
+  --lyric-adjust: 0.5;
+}
+
+html[data-font='serif'] {
+  --lyric-font: 'Playfair Display Variable', var(--devanagari), Georgia, serif;
+  --lyric-tracking: -0.01em;
+}
+
+/* Hindi: Noto Sans Devanagari for everything, Latin included, so mixed Hindi/English lines
+   match. Devanagari needs room above and below the line for its matras. */
+html[data-font='hindi'] {
+  --lyric-font: var(--devanagari), var(--font-family);
+  --lyric-tracking: 0;
+}
+
+html[data-font='hindi'] .lyrics-host am-lyrics {
+  line-height: 1.5;
 }
 
 @keyframes lyrics-in {
@@ -1058,6 +1103,60 @@ html.oled .settings {
 
 .seg-a.large {
   font-size: 1.55rem;
+}
+
+/* Lyrics font picker: 2 × 2, each sample drawn in its own face. */
+.segmented.fonts {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.segmented.fonts button {
+  padding: 12px 6px 10px;
+}
+
+.font-sample {
+  font-size: 1.5rem;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+.font-sample.typewriter {
+  font-family: 'Special Elite', 'Courier New', monospace;
+  font-weight: 400;
+}
+
+.font-sample.cursive {
+  font-family: 'Dancing Script Variable', cursive;
+  font-size: 1.75rem;
+}
+
+.font-sample.serif {
+  font-family: 'Playfair Display Variable', Georgia, serif;
+}
+
+.font-sample.hindi {
+  font-family: 'Noto Sans Devanagari Variable', var(--font-family);
+  line-height: 1.15;
+}
+
+/* Hindi spans the full width, with a short "best for" hint under its name. */
+.segmented.fonts .font-wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.font-wide .font-label {
+  display: grid;
+  gap: 1px;
+}
+
+.font-wide .font-hint {
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--ink-faint);
 }
 
 @media (prefers-reduced-motion: reduce) {

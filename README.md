@@ -7,10 +7,10 @@ finds its lyrics and lights them up word by word as they're sung. Includes OLED 
 
 | Edition | For | File |
 |---|---|---|
-| [NowLyrics for Android](#android-nowlyrics-full) | any music app, online or offline | `NowLyrics-1.0.0.apk` |
-| [NowLyrics Lite for Android](#android-nowlyrics-lite) | Spotify only, easiest to install | `NowLyrics-Lite-1.0.0.apk` |
+| [NowLyrics for Android](#android-nowlyrics-full) | any music app, online or offline | `NowLyrics-1.1.0.apk` |
+| [NowLyrics Lite for Android](#android-nowlyrics-lite) | Spotify only, easiest to install | `NowLyrics-Lite-1.1.0.apk` |
 | [NowLyrics for Windows](#windows) | any app in Windows' media controls | `NowLyrics-win-x64.zip` |
-| [Browser extension](#browser-extension-chrome-brave-edge) | music in Chrome, Brave or Edge tabs | `NowLyrics-extension-1.0.0.zip` |
+| [Browser extension](#browser-extension-chrome-brave-edge) | music in Chrome, Brave or Edge tabs | `NowLyrics-extension-1.1.0.zip` |
 
 Download the files from the [Releases page](https://github.com/SudhanshuChandra707/NowLyrics/releases).
 
@@ -24,13 +24,13 @@ Works with every music app (Spotify, YouTube Music, JioSaavn, Apple Music, downl
 online or offline, with seeking and full playback controls. Android 7.0 or newer.
 
 **Install**
-1. On your phone, download `NowLyrics-1.0.0.apk` and open it.
+1. On your phone, download `NowLyrics-1.1.0.apk` and open it.
 2. If asked, allow your browser or Files app to **Install unknown apps**.
 3. If Google Play Protect shows **"App blocked to protect your device"**, see *Points to notice*
    below, then install it one of these ways:
    - **Pause Play Protect briefly:** Play Store → your profile picture → **Play Protect** → ⚙ →
      turn off **Scan apps with Play Protect**. Install the APK, then turn the scan back on.
-   - **Or install from a computer** (USB debugging on): `adb install NowLyrics-1.0.0.apk`.
+   - **Or install from a computer** (USB debugging on): `adb install NowLyrics-1.1.0.apk`.
      USB installs aren't blocked.
 4. Open NowLyrics, tap **Open settings** and turn on **NowLyrics** under *Notification access*.
 5. Play a song in any app. Lyrics appear.
@@ -57,7 +57,7 @@ Spotify only, with **no notification access**, so it installs like a normal app 
 Protect block). You can keep it installed alongside the full version.
 
 **Install**
-1. Download `NowLyrics-Lite-1.0.0.apk` on your phone and open it. Allow **Install unknown apps**
+1. Download `NowLyrics-Lite-1.1.0.apk` on your phone and open it. Allow **Install unknown apps**
    if asked. If Play Protect offers to scan the app first, let it, then tap **Install**.
 2. In Spotify: **Settings → Playback → Device broadcast status → on** (under *Listening
    controls*).
@@ -97,7 +97,7 @@ Lyrics for music playing in browser tabs: YouTube, YouTube Music, Spotify Web, S
 Music, JioSaavn, Gaana, Deezer, TIDAL and Amazon Music.
 
 **Install**
-1. Download `NowLyrics-extension-1.0.0.zip` and unzip it into a permanent folder. The browser
+1. Download `NowLyrics-extension-1.1.0.zip` and unzip it into a permanent folder. The browser
    runs the extension from that folder, so don't delete it.
 2. Open `chrome://extensions` (Brave: `brave://extensions`, Edge: `edge://extensions`).
 3. Turn on **Developer mode**, click **Load unpacked** and choose the unzipped folder.
@@ -183,7 +183,7 @@ controls plus the playing `<audio>`/`<video>` element (exact position). `content
 ### Publishing a release
 Attach the four files to a GitHub release:
 ```
-gh release create v1.0.0 --title "NowLyrics 1.0.0" release/NowLyrics-1.0.0.apk release/NowLyrics-Lite-1.0.0.apk windows/publish/NowLyrics-win-x64.zip release/NowLyrics-extension-1.0.0.zip
+gh release create v1.1.0 --title "NowLyrics 1.1.0" release/NowLyrics-1.1.0.apk release/NowLyrics-Lite-1.1.0.apk windows/publish/NowLyrics-win-x64.zip release/NowLyrics-extension-1.1.0.zip
 ```
 
 ## Credits & licences
@@ -192,6 +192,6 @@ gh release create v1.0.0 --title "NowLyrics 1.0.0" release/NowLyrics-1.0.0.apk r
   (MPL-2.0), used unmodified.
 - Fullscreen lyrics styling adapted from [Monochrome](https://github.com/monochrome-music/monochrome)
   (Apache-2.0).
-- Font: Inter (SIL Open Font License 1.1).
+- Fonts: Inter, Noto Sans Devanagari, Dancing Script and Playfair Display (SIL Open Font License 1.1); Special Elite (Apache License 2.0).
 
 Details in [`web/NOTICE`](web/NOTICE).

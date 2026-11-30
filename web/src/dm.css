@@ -353,6 +353,9 @@ html.oled .dm-active {
   padding: 0.5em 0.85em;
   border-radius: 1.3em;
   font-size: calc(clamp(16px, 0.6vw + 13px, 21px) * var(--text-scale, 1));
+  font-family: var(--lyric-font);
+  font-size-adjust: var(--lyric-adjust);
+  font-synthesis-weight: var(--lyric-synthesis);
   line-height: 1.32;
   overflow-wrap: anywhere;
 }

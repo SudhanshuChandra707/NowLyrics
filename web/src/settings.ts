@@ -2,6 +2,8 @@
 export type TextSize = 'small' | 'default' | 'large';
 export type Accent = 'teal' | 'violet' | 'rose' | 'sunset';
 export const ACCENTS: Accent[] = ['teal', 'violet', 'rose', 'sunset'];
+export type LyricFont = 'default' | 'typewriter' | 'cursive' | 'serif' | 'hindi';
+export const FONTS: LyricFont[] = ['default', 'typewriter', 'cursive', 'serif', 'hindi'];
 
 export interface Settings {
   /** Pure black background. */
@@ -22,6 +24,8 @@ export interface Settings {
   /** Hide lines that have already been sung. */
   hidePlayed: boolean;
   textSize: TextSize;
+  /** Typeface for the lyrics (and DM bubbles); the rest of the app stays in Inter. */
+  font: LyricFont;
 }
 
 export const TEXT_SCALE: Record<TextSize, number> = { small: 0.85, default: 1, large: 1.18 };
@@ -41,6 +45,7 @@ const DEFAULTS: Settings = {
   blur: true,
   hidePlayed: false,
   textSize: 'default',
+  font: 'default',
 };
 
 export function loadSettings(): Settings {

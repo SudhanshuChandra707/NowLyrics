@@ -1,4 +1,11 @@
 import '@fontsource-variable/inter';
+// Hindi and other Devanagari lyrics (Inter has no Devanagari letters).
+import '@fontsource-variable/noto-sans-devanagari/wght.css';
+// Lyrics font choices (Settings → Lyrics font). Bundled, so they work offline; a face only
+// downloads from the app's own files when it's first used.
+import '@fontsource/special-elite/400.css';
+import '@fontsource-variable/dancing-script/wght.css';
+import '@fontsource-variable/playfair-display/wght.css';
 import './styles.css';
 import './dm.css';
 import './lite.css';
@@ -13,8 +20,27 @@ import { DmView } from './dmView';
 import { FocusLayout } from './focusLayout';
 import { LyricsView } from './lyricsView';
 import { normalize } from './normalize';
-import { ACCENTS, loadSettings, saveSettings, TEXT_SCALE, type Accent, type Settings, type TextSize } from './settings';
+import {
+  ACCENTS,
+  FONTS,
+  loadSettings,
+  saveSettings,
+  TEXT_SCALE,
+  type Accent,
+  type LyricFont,
+  type Settings,
+  type TextSize,
+} from './settings';
 import { WordMotion, type Moods } from './wordMotion';
+
+/** Font-face names behind each Lyrics font choice (see the @fontsource imports above). */
+const FONT_FACE: Record<LyricFont, string> = {
+  default: 'Inter Variable',
+  typewriter: 'Special Elite',
+  cursive: 'Dancing Script Variable',
+  serif: 'Playfair Display Variable',
+  hindi: 'Noto Sans Devanagari Variable',
+};
 
 const $ = <T extends Element>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -202,6 +228,7 @@ function applySettings(next: Settings) {
   html.classList.toggle('fullscreen', next.fullscreen);
   html.classList.toggle('dm-mode', next.dm);
   html.dataset.accent = next.accent;
+  html.dataset.font = next.font;
   html.style.setProperty('--text-scale', String(TEXT_SCALE[next.textSize]));
   lyrics.setOptions({ blur: next.blur, hidePlayed: next.hidePlayed, moods: moodsOf(next) });
 
@@ -216,6 +243,9 @@ function applySettings(next: Settings) {
   for (const b of settingsPanel.querySelectorAll<HTMLElement>('[data-action="text-size"]')) {
     b.setAttribute('aria-checked', String(b.dataset.value === next.textSize));
   }
+  for (const b of settingsPanel.querySelectorAll<HTMLElement>('[data-action="font"]')) {
+    b.setAttribute('aria-checked', String(b.dataset.value === next.font));
+  }
   for (const b of settingsPanel.querySelectorAll<HTMLElement>('[data-action="accent"]')) {
     b.setAttribute('aria-checked', String(b.dataset.value === next.accent));
   }
@@ -226,6 +256,13 @@ function applySettings(next: Settings) {
   // Lyrics area or text size changed: settle the current line into its new spot.
   if (prev.fullscreen !== next.fullscreen || prev.textSize !== next.textSize) {
     requestAnimationFrame(() => focus.recenter(true));
+  }
+  // New font: lines change height once its file has loaded, so re-centre after that.
+  if (prev.font !== next.font) {
+    void document.fonts
+      .load(`700 40px "${FONT_FACE[next.font]}"`)
+      .catch(() => undefined)
+      .then(() => requestAnimationFrame(() => focus.recenter(true)));
   }
 }
 
@@ -276,6 +313,10 @@ const actions: Record<string, (btn?: HTMLElement) => void> = {
   'text-size': (btn) => {
     const value = btn?.dataset.value as TextSize | undefined;
     if (value && value in TEXT_SCALE) applySettings({ ...settings, textSize: value });
+  },
+  font: (btn) => {
+    const value = btn?.dataset.value as LyricFont | undefined;
+    if (value && FONTS.includes(value)) applySettings({ ...settings, font: value });
   },
   accent: (btn) => {
     const value = btn?.dataset.value as Accent | undefined;
