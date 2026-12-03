@@ -1,12 +1,12 @@
-/* NowLyrics Lite (Android edition without notification access): Spotify setup screen,
-   settings rows, and the "Get the full NowLyrics" sheet. */
+/* NowLyrics (the Android "lite" flavor, without notification access): Spotify setup screen,
+   settings rows, and the "NowLyrics Pro" sheet. */
 
 html:not(.lite) .lite-only,
 html.lite .full-only {
   display: none !important;
 }
 
-/* ---------- Empty screen in Lite: Spotify setup ---------- */
+/* ---------- Empty screen in NowLyrics: Spotify setup ---------- */
 
 .steps {
   margin: 4px 0 0;
@@ -40,7 +40,7 @@ html.lite .full-only {
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
 }
 
-/* Lite can't seek: show progress only. */
+/* NowLyrics (Spotify) can't seek: show progress only. */
 html.lite .seek-range {
   pointer-events: none;
 }
@@ -75,7 +75,7 @@ html.lite .seek-range::-webkit-slider-thumb {
   stroke-linejoin: round;
 }
 
-/* ---------- "Get the full NowLyrics" sheet ---------- */
+/* ---------- "NowLyrics Pro" sheet ---------- */
 
 .upgrade-scrim {
   position: absolute;
@@ -361,4 +361,44 @@ html.oled .upgrade {
   color: var(--ink-dim);
   white-space: pre-wrap;
   user-select: text;
+}
+
+/* ---------- NowLyrics Pro: installed or not ----------
+   NowLyrics (lite) offers "Open NowLyrics Pro" when Pro is on the phone, else the download. */
+
+html:not(.pro-installed) .if-pro,
+html.pro-installed .if-no-pro {
+  display: none !important;
+}
+
+/* The download button appears once "How to get it" has explained Play Protect. */
+.upgrade:not(.expanded) .pro-download {
+  display: none;
+}
+
+a.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.upgrade-tag {
+  margin: -2px 0 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--accent-2, #2bb3ad);
+}
+
+/* NowLyrics Pro's permission screen: point Spotify-only listeners at NowLyrics. */
+.notice-hint {
+  margin: 14px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ink-faint);
+}
+
+.notice-hint a {
+  color: var(--ink-dim);
+  text-underline-offset: 2px;
 }

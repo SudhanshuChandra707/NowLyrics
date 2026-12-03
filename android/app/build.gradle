@@ -15,8 +15,8 @@ android {
         applicationId "app.nowlyrics"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.1.0"
+        versionCode 3
+        versionName "1.2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -24,10 +24,13 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Two editions from one codebase:
-    //  full: detects any player through notification access (MediaSessionManager).
-    //  lite: Spotify only, through Spotify's "Device broadcast status" broadcasts. It declares
-    //        no notification listener, so Play Protect doesn't block installing it from a file.
+    // Two editions from one codebase. The flavor names and application IDs predate the current
+    // app names; they stay as they are so phones that have the apps keep getting updates.
+    //  lite → "NowLyrics" (app.nowlyrics.lite), the main mobile app: Spotify only, through
+    //         Spotify's "Device broadcast status" broadcasts. It declares no notification
+    //         listener, so Play Protect doesn't block installing it from a file.
+    //  full → "NowLyrics Pro" (app.nowlyrics): any player, through notification access
+    //         (MediaSessionManager).
     flavorDimensions = ["edition"]
     productFlavors {
         full {
@@ -36,7 +39,6 @@ android {
         lite {
             dimension "edition"
             applicationIdSuffix ".lite"
-            versionNameSuffix "-lite"
         }
     }
     signingConfigs {

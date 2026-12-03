@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- NowLyrics Pro (any music app, needs notification access). The Spotify edition's names are in
+     src/lite/res/values/strings.xml. -->
+<resources>
+    <string name="app_name">NowLyrics Pro</string>
+    <string name="title_activity_main">NowLyrics Pro</string>
+</resources>

@@ -15,7 +15,7 @@
     <Product>NowLyrics</Product>
     <AssemblyTitle>NowLyrics</AssemblyTitle>
     <Description>Full-screen synced lyrics for whatever is playing</Description>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <WebDist>$(MSBuildProjectDirectory)\..\..\web\dist</WebDist>
     <RepoRoot>$(MSBuildProjectDirectory)\..\..</RepoRoot>
   </PropertyGroup>

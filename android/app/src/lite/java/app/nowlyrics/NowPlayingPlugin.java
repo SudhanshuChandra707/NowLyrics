@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
 import org.json.JSONObject;
 
 /**
- * NowLyrics Lite: Spotify only, with no notification access.
+ * NowLyrics (the "lite" flavor): Spotify only, with no notification access.
  *
  * Spotify posts "Device broadcast status" broadcasts (the user turns this on in Spotify's
  * settings): metadatachanged (track, artist, album, length) and playbackstatechanged (playing,
@@ -37,12 +37,16 @@ import org.json.JSONObject;
  * from Spotify's public oEmbed endpoint. Play/pause and next/previous are sent as ordinary media
  * button presses; seeking isn't possible.
  *
- * Same JS interface as the full edition's plugin (web/src/bridge/android.ts).
+ * Same JS interface as NowLyrics Pro's plugin ("full" flavor) (web/src/bridge/android.ts).
  */
 @CapacitorPlugin(name = "NowPlaying")
 public class NowPlayingPlugin extends Plugin {
 
     private static final String SPOTIFY = "com.spotify.music";
+
+    /** NowLyrics Pro (the "full" flavor), offered for music apps other than Spotify. */
+
+    private static final String PRO = "app.nowlyrics";
     private static final String METADATA_CHANGED = SPOTIFY + ".metadatachanged";
     private static final String PLAYBACK_CHANGED = SPOTIFY + ".playbackstatechanged";
 
@@ -99,10 +103,30 @@ public class NowPlayingPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("edition", "lite");
         ret.put("canSeek", false);
+        ret.put("proInstalled", getContext().getPackageManager().getLaunchIntentForPackage(PRO) != null);
         call.resolve(ret);
     }
 
-    /** Lite needs no special permission. */
+    /** Opens NowLyrics Pro when it's installed alongside this app. */
+    @PluginMethod
+    public void openPro(PluginCall call) {
+        Context ctx = getContext();
+        Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(PRO);
+        if (launch == null) {
+            call.reject("NowLyrics Pro is not installed");
+            return;
+        }
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            ctx.startActivity(launch);
+        } catch (Exception e) {
+            call.reject("Could not open NowLyrics Pro");
+            return;
+        }
+        call.resolve();
+    }
+
+    /** NowLyrics (Spotify edition) needs no special permission. */
     @PluginMethod
     public void hasPermission(PluginCall call) {
         JSObject ret = new JSObject();

@@ -129,10 +129,10 @@
           <p class="notice-title">Nothing playing</p>
           <p class="notice-body">Start a song in any music app and its lyrics will appear here.</p>
         </div>
-        <!-- Lite: Spotify only, via its "Device broadcast status" setting. -->
+        <!-- NowLyrics (lite flavor): Spotify only, via its "Device broadcast status" setting. -->
         <div class="lite-only">
           <p class="notice-title">Play something on Spotify</p>
-          <p class="notice-body">NowLyrics Lite shows lyrics for songs playing in Spotify.</p>
+          <p class="notice-body">NowLyrics shows lyrics for songs playing in Spotify.</p>
           <ol class="steps">
             <li>Open Spotify and go to <b>Settings</b>.</li>
             <li>Tap <b>Playback</b>, then turn on <b>Device broadcast status</b> (under Listening controls).</li>
@@ -140,18 +140,24 @@
           </ol>
           <div class="notice-actions">
             <button class="pill" data-action="open-spotify">Open Spotify</button>
-            <button class="pill ghost" data-action="open-upgrade">Use another music app?</button>
+            <button class="pill ghost if-no-pro" data-action="open-upgrade">Use another music app?</button>
+            <button class="pill ghost if-pro" data-action="open-pro">Open NowLyrics Pro</button>
           </div>
         </div>
       </div>
 
       <div class="notice permission-notice">
-        <p class="notice-title">Allow NowLyrics to see what's playing</p>
+        <p class="notice-title">Allow NowLyrics Pro to see what's playing</p>
         <p class="notice-body">
-          Android only shares the current song with apps that have notification access. NowLyrics
-          reads the media session only — never your notifications' contents.
+          Android only shares the current song with apps that have notification access. NowLyrics Pro
+          reads the song details from your music app only, never your messages. On Android 12 and
+          newer you can switch off Conversations and other notification types for it on the same screen.
         </p>
         <button class="pill" data-action="grant">Open settings</button>
+        <p class="notice-hint">
+          Only listen on Spotify? <a href="https://github.com/SudhanshuChandra707/NowLyrics/releases/latest" target="_blank" rel="noopener noreferrer">NowLyrics</a>
+          needs no permission at all.
+        </p>
       </div>
 
       <!-- Settings: top-left in every layout (DM mode uses its header's back arrow instead). -->
@@ -209,16 +215,18 @@
       <!-- Short messages, e.g. "Press back again to exit" on Android. -->
       <div class="toast" role="status" aria-live="polite"></div>
 
-      <!-- Lite: invitation to the full version (first launch, settings, empty screen). -->
+      <!-- NowLyrics (lite flavor): invitation to NowLyrics Pro (first launch, settings, empty screen). -->
       <div class="upgrade-scrim" data-action="close-upgrade" aria-hidden="true"></div>
       <section class="upgrade" role="dialog" aria-modal="true" aria-labelledby="upgrade-title" aria-hidden="true" inert>
         <div class="upgrade-art" aria-hidden="true">
           <span class="bar dim"></span><span class="bar lit"></span><span class="bar dim short"></span>
         </div>
-        <h2 id="upgrade-title">Get the full NowLyrics</h2>
+        <h2 id="upgrade-title">NowLyrics Pro</h2>
+        <p class="upgrade-tag">Lyrics for any music app. Also free.</p>
         <p class="upgrade-lead">
-          Lite follows Spotify only. The full version picks up whatever you're playing (Spotify, YouTube
-          Music, JioSaavn, your downloaded songs), online or offline, with seeking and full playback controls.
+          NowLyrics follows Spotify. NowLyrics Pro picks up whatever you're playing (YouTube Music,
+          JioSaavn, Apple Music, your downloaded songs), online or offline, and lets you tap a line to
+          jump to it.
         </p>
 
         <div class="upgrade-more">
@@ -227,27 +235,33 @@
             <ul class="upgrade-points">
               <li>
                 <b>It needs notification access.</b>
-                That's the only way Android lets an app see what's playing. NowLyrics only reads song details
-                from your music app, never your messages. On Android 12 and newer you can switch off
-                Conversations and other notification types for it in the same settings screen.
+                That's the only way Android lets an app see what's playing in other apps. NowLyrics Pro only
+                reads the song details, never your messages. On Android 12 and newer you can switch off
+                Conversations and other notification types for it on the same settings screen.
               </li>
               <li>
-                <b>Android may block the install.</b>
-                Google Play Protect stops apps with notification access from installing outside the Play Store.
-                Open the Play Store, tap your profile picture, then <b>Play Protect → ⚙ Settings</b>, and turn off
-                <b>Scan apps with Play Protect</b>. Install NowLyrics, then turn it straight back on. Installing
-                from a computer over USB isn't blocked.
+                <b>Play Protect may block the install.</b>
+                Scam apps misuse notification access to read one-time codes, so Google Play Protect blocks
+                apps from outside the Play Store that ask for it. NowLyrics Pro isn't on the Play Store, so
+                it's caught by that rule even though it's safe. To install it: open the Play Store, tap your
+                profile picture, then <b>Play Protect → ⚙ Settings</b>, turn off <b>Scan apps with Play
+                Protect</b>, install NowLyrics Pro, then turn scanning straight back on. Installing from a
+                computer over USB isn't blocked.
               </li>
               <li>
-                <b>Ask whoever shared Lite with you for the full version.</b>
-                You can keep Lite installed alongside it.
+                <b>Keep both if you like.</b>
+                NowLyrics Pro is a separate app, so NowLyrics stays installed alongside it.
               </li>
             </ul>
           </div>
         </div>
 
         <div class="upgrade-actions">
-          <button class="pill" data-action="upgrade-more" aria-expanded="false">How to get it</button>
+          <button class="pill if-no-pro" data-action="upgrade-more" aria-expanded="false">How to get it</button>
+          <a class="pill pro-download if-no-pro" href="https://github.com/SudhanshuChandra707/NowLyrics/releases/latest" target="_blank" rel="noopener noreferrer"
+            >Download NowLyrics Pro</a
+          >
+          <button class="pill if-pro" data-action="open-pro">Open NowLyrics Pro</button>
           <button class="pill ghost" data-action="close-upgrade">Not now</button>
         </div>
       </section>
@@ -262,11 +276,18 @@
         </header>
 
         <section class="group lite-only">
-          <h3>NowLyrics Lite</h3>
-          <button class="row row-button" data-action="open-upgrade">
+          <h3>Music apps</h3>
+          <button class="row row-button if-no-pro" data-action="open-upgrade">
             <span class="row-text">
-              <span class="row-title">Get the full version</span>
-              <span class="row-sub">Lyrics for any music app, online or offline, with seeking.</span>
+              <span class="row-title">Get NowLyrics Pro</span>
+              <span class="row-sub">Free. Lyrics for any music app, online or offline, with tap-to-jump.</span>
+            </span>
+            <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+          <button class="row row-button if-pro" data-action="open-pro">
+            <span class="row-text">
+              <span class="row-title">Open NowLyrics Pro</span>
+              <span class="row-sub">It's installed: use it for music apps other than Spotify.</span>
             </span>
             <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
           </button>
@@ -423,7 +444,7 @@
         <section class="group about">
           <h3>About</h3>
           <div class="about-card">
-            <p class="about-name">NowLyrics <span class="about-version">1.1.0</span></p>
+            <p class="about-name"><span class="about-app">NowLyrics</span> <span class="about-version">1.2.0</span></p>
             <p class="about-by">
               Made by Sudhanshu Chandra ·
               <a href="https://github.com/SudhanshuChandra707" target="_blank" rel="noopener noreferrer">GitHub</a>

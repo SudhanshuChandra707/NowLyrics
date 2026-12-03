@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Full edition only. Lite must not declare a notification listener at all: Play Protect blocks
-     sideloading apps that do (see src/lite). -->
+<!-- NowLyrics Pro (the "full" flavor) only. NowLyrics (the "lite" flavor) must not declare a
+     notification listener at all: Play Protect blocks sideloading apps that do (see src/lite). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <!-- Granting this "notification access" lets NowLyrics see other apps' media sessions. -->

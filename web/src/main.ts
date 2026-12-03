@@ -62,11 +62,13 @@ document.documentElement.classList.add(`host-${bridge.platform}`);
 
 const clock = new PlaybackClock();
 const backdrop = new Backdrop($('#backdrop'));
-/** Edition info from the native shell; Lite (Spotify broadcasts) can't seek. */
+/** Edition info from the native shell; NowLyrics (Spotify broadcasts, "lite") can't seek. */
 let edition: EditionInfo = { edition: 'full', canSeek: true };
+/** The app's name as people see it: on Android the "full" flavor is NowLyrics Pro. */
+const appName = () => (bridge.platform === 'android' && edition.edition === 'full' ? 'NowLyrics Pro' : 'NowLyrics');
 const seekToLyric = (lyricMs: number) => {
   if (!edition.canSeek) {
-    showToast('Jumping to a line needs the full version');
+    showToast('Jumping to a line needs NowLyrics Pro');
     return;
   }
   bridge.seek(clock.toPlayerTime(lyricMs));
@@ -324,6 +326,7 @@ const actions: Record<string, (btn?: HTMLElement) => void> = {
   },
   play: () => bridge.togglePlay(),
   'open-spotify': () => bridge.openSpotify?.(),
+  'open-pro': () => (closeUpgrade(), bridge.openPro?.()),
   'open-upgrade': () => openUpgrade(),
   'close-upgrade': () => closeUpgrade(),
   'upgrade-more': () => setUpgradeExpanded(true),
@@ -548,7 +551,7 @@ let lastBackAt = 0;
   return 'handled';
 };
 
-// ---------- Lite: "Get the full NowLyrics" sheet ----------
+// ---------- NowLyrics (lite): "NowLyrics Pro" sheet ----------
 
 const LITE_INTRO_KEY = 'nowlyrics.liteIntroSeen';
 const upgradeEl = $<HTMLElement>('.upgrade');
@@ -570,7 +573,10 @@ function openUpgrade() {
   upgradeEl.removeAttribute('inert');
   upgradeEl.setAttribute('aria-hidden', 'false');
   wake();
-  upgradeMoreBtn.focus({ preventScroll: true });
+  const primary = upgradeEl.querySelector<HTMLElement>(
+    document.documentElement.classList.contains('pro-installed') ? '[data-action="open-pro"]' : '[data-action="upgrade-more"]',
+  );
+  primary?.focus({ preventScroll: true });
 }
 
 function closeUpgrade() {
@@ -603,9 +609,19 @@ async function boot() {
   if (bridge.info) edition = await bridge.info();
   const lite = edition.edition === 'lite';
   document.documentElement.classList.toggle('lite', lite);
+  document.documentElement.classList.toggle('pro-installed', !!edition.proInstalled);
+  $('.about-app').textContent = appName();
   seekRange.disabled = !edition.canSeek;
-  // Lite: introduce the full version once, shortly after the first launch.
-  if (lite && !liteIntroSeen()) window.setTimeout(openUpgrade, 1500);
+  if (lite) {
+    // Introduce NowLyrics Pro once, shortly after the first launch (not if it's already installed).
+    if (!liteIntroSeen() && !edition.proInstalled) window.setTimeout(openUpgrade, 1500);
+    // Pro may get installed while this app is in the background: check again on return.
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState !== 'visible' || !bridge.info) return;
+      const info = await bridge.info();
+      document.documentElement.classList.toggle('pro-installed', !!info.proInstalled);
+    });
+  }
 
   const perm = bridge.permission;
   if (perm) {

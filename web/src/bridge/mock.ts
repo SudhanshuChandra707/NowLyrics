@@ -26,13 +26,15 @@ export function createMockBridge(): Bridge {
     np.isPlaying ? np.positionMs + (Date.now() - np.positionAtEpochMs) * np.rate : np.positionMs;
   const push = () => emit({ ...np });
 
-  // ?lite previews the Lite edition (Spotify only, no seeking) in the browser.
+  // ?lite previews NowLyrics, the Spotify-only edition (no seeking), in the browser;
+  // add &pro to preview it with NowLyrics Pro installed alongside.
   const lite = q.has('lite');
   if (lite) np.appName = 'com.spotify.music';
 
   return {
     platform: 'web',
-    info: async () => ({ edition: lite ? 'lite' : 'full', canSeek: !lite }),
+    info: async () => ({ edition: lite ? 'lite' : 'full', canSeek: !lite, proInstalled: lite && q.has('pro') }),
+    openPro: () => console.info('[mock] open NowLyrics Pro'),
     openSpotify: () => console.info('[mock] open Spotify'),
     async start(onUpdate) {
       emit = onUpdate;

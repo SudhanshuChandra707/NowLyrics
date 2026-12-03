@@ -4,6 +4,7 @@ import type { Bridge, EditionInfo, NowPlaying } from './types';
 interface NowPlayingPlugin {
   info(): Promise<EditionInfo>;
   openSpotify(): Promise<void>;
+  openPro(): Promise<void>;
   hasPermission(): Promise<{ granted: boolean }>;
   requestPermission(): Promise<void>;
   start(): Promise<void>;
@@ -37,6 +38,7 @@ export function createAndroidBridge(): Bridge {
       }
     },
     openSpotify: () => void NowPlayingNative.openSpotify().catch(() => {}),
+    openPro: () => void NowPlayingNative.openPro().catch(() => {}),
     async start(onUpdate) {
       await NowPlayingNative.addListener('nowPlaying', (e) => onUpdate(e.playing ?? null));
       await NowPlayingNative.start();

@@ -1,7 +1,8 @@
 # NowLyrics
 
 Full-screen, word-synced lyrics for whatever you're playing, with an Apple Music-style glow.
-NowLyrics detects the song on your device (Spotify, YouTube Music, JioSaavn, your browser…),
+NowLyrics detects the song on your device (Spotify on phones; any music app with NowLyrics Pro,
+on Windows and in your browser),
 finds its lyrics and lights them up word by word as they're sung. Includes OLED mode, DM mode
 (lyrics as Instagram-style messages), Moods (Fisheye, Drop, Focus, Wave), lyrics fonts
 (including one made for Hindi lyrics) and accent colours.
@@ -20,12 +21,12 @@ finds its lyrics and lights them up word by word as they're sung. Includes OLED 
 
 <p align="center"><sub>Windows app with the Typewriter font &nbsp;·&nbsp; Android: OLED mode, DM mode and settings</sub></p>
 
-| Edition | For | File |
+| Edition | Works with | File |
 |---|---|---|
-| [NowLyrics for Android](#android-nowlyrics-full) | any music app, online or offline | `NowLyrics-1.1.0.apk` |
-| [NowLyrics Lite for Android](#android-nowlyrics-lite) | Spotify only, easiest to install | `NowLyrics-Lite-1.1.0.apk` |
+| [**NowLyrics** for Android](#android-nowlyrics) (start here) | Spotify | `NowLyrics-1.2.0.apk` |
+| [**NowLyrics Pro** for Android](#android-nowlyrics-pro) | any music app, online or offline | `NowLyrics-Pro-1.2.0.apk` |
 | [NowLyrics for Windows](#windows) | any app in Windows' media controls | `NowLyrics-win-x64.zip` |
-| [Browser extension](#browser-extension-chrome-brave-edge) | music in Chrome, Brave or Edge tabs | `NowLyrics-extension-1.1.0.zip` |
+| [Browser extension](#browser-extension-chrome-brave-edge) | music in Chrome, Brave or Edge tabs | `NowLyrics-extension-1.2.0.zip` |
 
 Download the files from the [Releases page](https://github.com/SudhanshuChandra707/NowLyrics/releases).
 
@@ -33,58 +34,87 @@ Download the files from the [Releases page](https://github.com/SudhanshuChandra7
 
 ## Download & install
 
-### Android: NowLyrics (full)
+### Which Android app?
 
-Works with every music app (Spotify, YouTube Music, JioSaavn, Apple Music, downloaded songs),
-online or offline, with seeking and full playback controls. Android 7.0 or newer.
+Both are free, and you can install both side by side.
 
-**Install**
-1. On your phone, download `NowLyrics-1.1.0.apk` and open it.
-2. If asked, allow your browser or Files app to **Install unknown apps**.
-3. If Google Play Protect shows **"App blocked to protect your device"**, see *Points to notice*
-   below, then install it one of these ways:
-   - **Pause Play Protect briefly:** Play Store → your profile picture → **Play Protect** → ⚙ →
-     turn off **Scan apps with Play Protect**. Install the APK, then turn the scan back on.
-   - **Or install from a computer** (USB debugging on): `adb install NowLyrics-1.1.0.apk`.
-     USB installs aren't blocked.
-4. Open NowLyrics, tap **Open settings** and turn on **NowLyrics** under *Notification access*.
-5. Play a song in any app. Lyrics appear.
+| | **NowLyrics** | **NowLyrics Pro** |
+|---|---|---|
+| Music apps | **Spotify only** | Any: Spotify, YouTube Music, JioSaavn, Apple Music, downloaded songs… |
+| Tap a lyric line to jump there | – | ✓ |
+| Permission it needs | none | notification access |
+| Installing from a file | installs normally | Play Protect may block it ([why](#why-play-protect-blocks-nowlyrics-pro)) |
 
-**Points to notice**
-- **Why Android calls it unsafe.** Android only shares "what's playing" with apps that have
-  *notification access*. Scam apps misuse that permission to read OTPs, so Play Protect blocks
-  every app that asks for it when it isn't installed from the Play Store. NowLyrics is flagged
-  for the permission, not for anything it does.
-- **What NowLyrics actually reads.** Only the media info your music app publishes (song, artist,
-  album, artwork, position). Its notification listener is
-  [an empty class](android/app/src/full/java/app/nowlyrics/MediaListenerService.java) that exists
-  only so Android grants access; NowLyrics never reads your messages or other notifications.
-  The source is all here to check.
-- **Limit it further if you like.** On Android 12 and newer, open the same *Notification access*
-  screen, tap **NowLyrics** and switch off **Conversations** and the other notification types it
-  doesn't need. If lyrics stop appearing on your phone after that, turn the types back on.
-- **Updates:** install the newer APK over the old one. Settings are kept.
-- **Internet** is needed to look up lyrics.
+If you listen on Spotify, get **NowLyrics**. For any other online or offline music app, use
+**NowLyrics Pro**.
 
-### Android: NowLyrics Lite
+### Android: NowLyrics
 
-Spotify only, with **no notification access**, so it installs like a normal app (no Play
-Protect block). You can keep it installed alongside the full version.
+The main mobile app. **It only works with Spotify.** It needs no special permission, so it
+installs like any other app. For other music apps, use [NowLyrics Pro](#android-nowlyrics-pro).
 
 **Install**
-1. Download `NowLyrics-Lite-1.1.0.apk` on your phone and open it. Allow **Install unknown apps**
-   if asked. If Play Protect offers to scan the app first, let it, then tap **Install**.
+1. Download `NowLyrics-1.2.0.apk` on your phone and open it. Allow **Install unknown apps** if
+   asked. If Play Protect offers to scan the app first, let it, then tap **Install**.
 2. In Spotify: **Settings → Playback → Device broadcast status → on** (under *Listening
    controls*).
-3. Play a song in Spotify and open NowLyrics Lite.
+3. Play a song in Spotify and open NowLyrics.
 
 **Points to notice**
-- **Spotify only.** For other apps, use the full version. Lite shows how to get it from its
-  settings.
-- **No seeking.** Spotify's broadcasts don't allow jumping to a position, so tapping a lyric line
-  does nothing and the seek bar shows progress only. Play/pause and next/previous work.
+- **Spotify only.** NowLyrics reads what Spotify announces through its *Device broadcast status*
+  setting, which needs no permission. Other apps don't announce anything, so for them use
+  NowLyrics Pro. NowLyrics links to it from its settings, and offers to open it if it's
+  already installed.
+- **No jumping to a line.** Spotify's broadcasts don't allow seeking, so tapping a lyric line
+  doesn't jump and the seek bar shows progress only. Play/pause and next/previous work.
 - **If Device broadcast status is missing or greyed out**, force-close Spotify and reopen it, or
   reinstall Spotify.
+- **Updates:** install the newer APK over the old one; settings are kept. Had **NowLyrics Lite**
+  (1.1.0 or earlier)? That's this app under its old name: install `NowLyrics-1.2.0.apk` over it.
+
+### Android: NowLyrics Pro
+
+For **any online or offline music app** (Spotify, YouTube Music, JioSaavn, Apple Music,
+downloaded songs), with seeking and full playback controls. **Also free**, but because it needs
+notification access, Play Protect may block installing it from a file. Android 7.0 or newer.
+
+**Install**
+1. On your phone, download `NowLyrics-Pro-1.2.0.apk` and open it.
+2. If asked, allow your browser or Files app to **Install unknown apps**.
+3. If Google Play Protect shows **"App blocked to protect your device"**, install it one of
+   these ways:
+   - **Pause Play Protect briefly:** Play Store → your profile picture → **Play Protect** → ⚙ →
+     turn off **Scan apps with Play Protect**. Install the APK, then turn the scan back on.
+   - **Or install from a computer** (USB debugging on): `adb install NowLyrics-Pro-1.2.0.apk`.
+     USB installs aren't blocked.
+4. Open NowLyrics Pro, tap **Open settings** and turn on **NowLyrics Pro** under *Notification
+   access*.
+5. Play a song in any app. Lyrics appear.
+
+#### Why Play Protect blocks NowLyrics Pro
+
+Android only shares "what's playing" with apps that have *notification access*. Scam apps
+misuse that permission to read one-time codes (OTPs), so Google Play Protect blocks every app
+that asks for it when it isn't installed from the Play Store. NowLyrics Pro isn't on the Play
+Store, so it's caught by that rule: it's flagged for the permission, not for anything it does.
+
+- **What it actually reads.** Only the media info your music app publishes (song, artist,
+  album, artwork, position). Its notification listener is
+  [an empty class](android/app/src/full/java/app/nowlyrics/MediaListenerService.java) that exists
+  only so Android grants access; NowLyrics Pro never reads your messages or other
+  notifications. The source is all here to check.
+- **Limit it further if you like.** On Android 12 and newer, open the same *Notification access*
+  screen, tap **NowLyrics Pro** and switch off **Conversations** and the other notification
+  types it doesn't need. If lyrics stop appearing on your phone after that, turn the types back on.
+- **Rather not give the permission?** If you listen on Spotify,
+  [NowLyrics](#android-nowlyrics) needs none.
+
+**Points to notice**
+- **Updates:** install the newer APK over the old one; settings are kept. Had the old
+  **NowLyrics** that worked with any app (1.1.0 or earlier)? That's this app under its old name:
+  install `NowLyrics-Pro-1.2.0.apk` over it. (If you install `NowLyrics-1.2.0.apk` by mistake,
+  you just get the Spotify app alongside it; nothing is replaced.)
+- **Internet** is needed to look up lyrics (all editions).
 
 ### Windows
 
@@ -112,7 +142,7 @@ Lyrics for music playing in browser tabs: YouTube, YouTube Music, Spotify Web, S
 Music, JioSaavn, Gaana, Deezer, TIDAL and Amazon Music.
 
 **Install**
-1. Download `NowLyrics-extension-1.1.0.zip` and unzip it into a permanent folder. The browser
+1. Download `NowLyrics-extension-1.2.0.zip` and unzip it into a permanent folder. The browser
    runs the extension from that folder, so don't delete it.
 2. Open `chrome://extensions` (Brave: `brave://extensions`, Edge: `edge://extensions`).
 3. Turn on **Developer mode**, click **Load unpacked** and choose the unzipped folder.
@@ -146,8 +176,10 @@ Music, JioSaavn, Gaana, Deezer, TIDAL and Amazon Music.
   [`@uimaxbai/am-lyrics`](https://github.com/uimaxbai/apple-music-web-components), the component
   Monochrome uses (word-synced where available, line-synced or plain text otherwise).
 - **windows/NowLyrics.Desktop/**: WPF + WebView2 shell; reads Windows' system media sessions.
-- **android/**: Capacitor shell with two editions (`full`: media sessions via notification
-  access; `lite`: Spotify broadcasts).
+- **android/**: Capacitor shell with two editions, built as two product flavors. The flavor
+  names and app IDs predate the current names and stay so installed apps keep updating:
+  `lite` = **NowLyrics** (`app.nowlyrics.lite`, Spotify broadcasts) and `full` =
+  **NowLyrics Pro** (`app.nowlyrics`, media sessions via notification access).
 - **browser-extension/**: Manifest V3 extension around the same lyrics screen.
 
 ### Lyrics screen in a browser
@@ -156,8 +188,8 @@ npm install
 npm run dev
 ```
 Open http://localhost:5173. A mock player plays "Blinding Lights". Try another song with
-`?title=…&artist=…&album=…&duration=<ms>&t=<start ms>`, the Lite UI with `?lite`, or the empty
-screen with `?empty`.
+`?title=…&artist=…&album=…&duration=<ms>&t=<start ms>`, the NowLyrics (Spotify) UI with `?lite`
+(add `&pro` to act as if NowLyrics Pro is installed too), or the empty screen with `?empty`.
 
 ### Windows
 ```
@@ -176,14 +208,14 @@ cd android
 $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
 .\gradlew.bat assembleFullDebug             # → app/build/outputs/apk/full/debug/
 .\gradlew.bat assembleFullRelease assembleLiteRelease
-# → app/build/outputs/apk/full/release/app-full-release.apk
-# → app/build/outputs/apk/lite/release/app-lite-release.apk
+# → app/build/outputs/apk/lite/release/app-lite-release.apk   share as release/NowLyrics-<version>.apk
+# → app/build/outputs/apk/full/release/app-full-release.apk   share as release/NowLyrics-Pro-<version>.apk
 ```
 Release signing uses `android/keystore/keystore.properties` and the `.jks` it points to. Both
 are gitignored; without them release builds come out unsigned. Keep them backed up: new
 versions only install as updates if signed with the same key.
 
-The **Lite** edition (`app.nowlyrics.lite`) declares no notification listener; it reads Spotify's
+**NowLyrics** (the `lite` flavor, `app.nowlyrics.lite`) declares no notification listener; it reads Spotify's
 *Device broadcast status* broadcasts, fetches artwork via Spotify oEmbed and sends media-button
 presses for play/pause and next/previous.
 
@@ -198,13 +230,14 @@ controls plus the playing `<audio>`/`<video>` element (exact position). `content
 ### Publishing a release
 Attach the four files to a GitHub release:
 ```
-gh release create v1.1.0 --title "NowLyrics 1.1.0" release/NowLyrics-1.1.0.apk release/NowLyrics-Lite-1.1.0.apk windows/publish/NowLyrics-win-x64.zip release/NowLyrics-extension-1.1.0.zip
+gh release create v1.2.0 --title "NowLyrics 1.2.0" release/NowLyrics-1.2.0.apk release/NowLyrics-Pro-1.2.0.apk windows/publish/NowLyrics-win-x64.zip release/NowLyrics-extension-1.2.0.zip
 ```
 
 ## Credits & licences
 
 - Lyrics rendering: [`@uimaxbai/am-lyrics`](https://github.com/uimaxbai/apple-music-web-components)
-  (MPL-2.0), used unmodified.
+  (MPL-2.0), used unmodified; one of its methods is overridden at runtime so Hindi and other
+  Indic words aren't split apart.
 - Fullscreen lyrics styling adapted from [Monochrome](https://github.com/monochrome-music/monochrome)
   (Apache-2.0).
 - Fonts: Inter, Noto Sans Devanagari, Dancing Script and Playfair Display (SIL Open Font License 1.1); Special Elite (Apache License 2.0).
