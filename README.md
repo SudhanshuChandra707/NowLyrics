@@ -3,9 +3,10 @@
 Full-screen, word-synced lyrics for whatever you're playing, with an Apple Music-style glow.
 NowLyrics detects the song on your device (Spotify on phones; any music app with NowLyrics Pro,
 on Windows and in your browser),
-finds its lyrics and lights them up word by word as they're sung. Includes OLED mode, DM mode
-(lyrics as Instagram-style messages), Moods (Fisheye, Drop, Focus, Wave), lyrics fonts
-(including one made for Hindi lyrics) and accent colours.
+finds its lyrics and lights them up word by word as they're sung. Includes three lyrics views
+(Classic; Messages, with lyrics as Instagram-style messages; and Standby, a glass clock with the
+lyrics flying towards you one word at a time), OLED mode, Moods (Fisheye, Drop, Focus, Wave),
+lyrics fonts (including one made for Hindi lyrics) and accent colours.
 
 <p align="center">
   <img src="docs/screenshots/windows-desktop.jpg" alt="NowLyrics on Windows: album art on the left, lyrics on the right in the Typewriter font, with the current words lit up" width="860">
@@ -21,12 +22,23 @@ finds its lyrics and lights them up word by word as they're sung. Includes OLED 
 
 <p align="center"><sub>Windows app with the Typewriter font &nbsp;·&nbsp; Android: OLED mode, DM mode and settings</sub></p>
 
+### Standby mode
+
+A lock-screen view: a frosted-glass clock and date at the top, and the lyrics flying towards you
+one word at a time. The word being sung fills the screen; the next words wait in the distance,
+smaller and dimmer, and each sung word rushes past you with a burst of light streaks. Pick it in
+**Settings → Lyrics view → Standby**; the clock and the date can each be switched off.
+
+<p align="center">
+  <img src="docs/screenshots/windows-standby.jpg" alt="Standby mode on Windows: a frosted-glass clock and date at the top, the word being sung large in the centre, the next words smaller above it, a sung word blurring past, and light streaks flying outwards over the blurred album art" width="860">
+</p>
+
 | Edition | Works with | File |
 |---|---|---|
-| [**NowLyrics** for Android](#android-nowlyrics) (start here) | Spotify | `NowLyrics-1.2.0.apk` |
-| [**NowLyrics Pro** for Android](#android-nowlyrics-pro) | any music app, online or offline | `NowLyrics-Pro-1.2.0.apk` |
+| [**NowLyrics** for Android](#android-nowlyrics) (start here) | Spotify | `NowLyrics-1.3.0.apk` |
+| [**NowLyrics Pro** for Android](#android-nowlyrics-pro) | any music app, online or offline | `NowLyrics-Pro-1.3.0.apk` |
 | [NowLyrics for Windows](#windows) | any app in Windows' media controls | `NowLyrics-win-x64.zip` |
-| [Browser extension](#browser-extension-chrome-brave-edge) | music in Chrome, Brave or Edge tabs | `NowLyrics-extension-1.2.0.zip` |
+| [Browser extension](#browser-extension-chrome-brave-edge) | music in Chrome, Brave or Edge tabs | `NowLyrics-extension-1.3.0.zip` |
 
 Download the files from the [Releases page](https://github.com/SudhanshuChandra707/NowLyrics/releases).
 
@@ -54,7 +66,7 @@ The main mobile app. **It only works with Spotify.** It needs no special permiss
 installs like any other app. For other music apps, use [NowLyrics Pro](#android-nowlyrics-pro).
 
 **Install**
-1. Download `NowLyrics-1.2.0.apk` on your phone and open it. Allow **Install unknown apps** if
+1. Download `NowLyrics-1.3.0.apk` on your phone and open it. Allow **Install unknown apps** if
    asked. If Play Protect offers to scan the app first, let it, then tap **Install**.
 2. In Spotify: **Settings → Playback → Device broadcast status → on** (under *Listening
    controls*).
@@ -70,7 +82,7 @@ installs like any other app. For other music apps, use [NowLyrics Pro](#android-
 - **If Device broadcast status is missing or greyed out**, force-close Spotify and reopen it, or
   reinstall Spotify.
 - **Updates:** install the newer APK over the old one; settings are kept. Had **NowLyrics Lite**
-  (1.1.0 or earlier)? That's this app under its old name: install `NowLyrics-1.2.0.apk` over it.
+  (1.1.0 or earlier)? That's this app under its old name: install `NowLyrics-1.3.0.apk` over it.
 
 ### Android: NowLyrics Pro
 
@@ -79,13 +91,13 @@ downloaded songs), with seeking and full playback controls. **Also free**, but b
 notification access, Play Protect may block installing it from a file. Android 7.0 or newer.
 
 **Install**
-1. On your phone, download `NowLyrics-Pro-1.2.0.apk` and open it.
+1. On your phone, download `NowLyrics-Pro-1.3.0.apk` and open it.
 2. If asked, allow your browser or Files app to **Install unknown apps**.
 3. If Google Play Protect shows **"App blocked to protect your device"**, install it one of
    these ways:
    - **Pause Play Protect briefly:** Play Store → your profile picture → **Play Protect** → ⚙ →
      turn off **Scan apps with Play Protect**. Install the APK, then turn the scan back on.
-   - **Or install from a computer** (USB debugging on): `adb install NowLyrics-Pro-1.2.0.apk`.
+   - **Or install from a computer** (USB debugging on): `adb install NowLyrics-Pro-1.3.0.apk`.
      USB installs aren't blocked.
 4. Open NowLyrics Pro, tap **Open settings** and turn on **NowLyrics Pro** under *Notification
    access*.
@@ -112,7 +124,7 @@ Store, so it's caught by that rule: it's flagged for the permission, not for any
 **Points to notice**
 - **Updates:** install the newer APK over the old one; settings are kept. Had the old
   **NowLyrics** that worked with any app (1.1.0 or earlier)? That's this app under its old name:
-  install `NowLyrics-Pro-1.2.0.apk` over it. (If you install `NowLyrics-1.2.0.apk` by mistake,
+  install `NowLyrics-Pro-1.3.0.apk` over it. (If you install `NowLyrics-1.3.0.apk` by mistake,
   you just get the Spotify app alongside it; nothing is replaced.)
 - **Internet** is needed to look up lyrics (all editions).
 
@@ -142,7 +154,7 @@ Lyrics for music playing in browser tabs: YouTube, YouTube Music, Spotify Web, S
 Music, JioSaavn, Gaana, Deezer, TIDAL and Amazon Music.
 
 **Install**
-1. Download `NowLyrics-extension-1.2.0.zip` and unzip it into a permanent folder. The browser
+1. Download `NowLyrics-extension-1.3.0.zip` and unzip it into a permanent folder. The browser
    runs the extension from that folder, so don't delete it.
 2. Open `chrome://extensions` (Brave: `brave://extensions`, Edge: `edge://extensions`).
 3. Turn on **Developer mode**, click **Load unpacked** and choose the unzipped folder.
@@ -230,7 +242,7 @@ controls plus the playing `<audio>`/`<video>` element (exact position). `content
 ### Publishing a release
 Attach the four files to a GitHub release:
 ```
-gh release create v1.2.0 --title "NowLyrics 1.2.0" release/NowLyrics-1.2.0.apk release/NowLyrics-Pro-1.2.0.apk windows/publish/NowLyrics-win-x64.zip release/NowLyrics-extension-1.2.0.zip
+gh release create v1.3.0 --title "NowLyrics 1.3.0" release/NowLyrics-1.3.0.apk release/NowLyrics-Pro-1.3.0.apk windows/publish/NowLyrics-win-x64.zip release/NowLyrics-extension-1.3.0.zip
 ```
 
 ## Credits & licences

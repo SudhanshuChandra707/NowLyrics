@@ -852,12 +852,7 @@ html.oled .controls {
   width: min(360px, calc(100% - 20px - var(--sa-left) - var(--sa-right)));
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 18px 18px 24px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  overflow: hidden;
   border-radius: 22px;
   background: rgb(24 26 32 / 0.86);
   backdrop-filter: blur(36px) saturate(1.6);
@@ -890,11 +885,34 @@ html.oled .settings {
   -webkit-backdrop-filter: none;
 }
 
+/* The header stays put; only the body below it scrolls. */
 .settings-head {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0 0 0 -8px;
+  padding: 12px 18px 12px 10px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.07);
+}
+
+.settings-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding: 18px 16px 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+
+/* Options that belong to one lyrics view show only while it's picked (html[data-view]). */
+html:not([data-view='classic']) .settings [data-view-only='classic'],
+html:not([data-view='dm']) .settings [data-view-only='dm'],
+html:not([data-view='standby']) .settings [data-view-only='standby'] {
+  display: none !important;
 }
 
 .settings-back svg {
@@ -936,9 +954,9 @@ html.oled .settings {
 
 .settings-head h2 {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 
 .group {
@@ -947,39 +965,102 @@ html.oled .settings {
 }
 
 .group h3 {
-  margin: 0 0 8px 4px;
-  font-size: 0.75rem;
+  margin: 0 0 10px 4px;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--ink-faint);
+}
+
+/* A smaller heading inside a group (Appearance → Accent colour, Lyrics font, Lyrics size). */
+.sub-label {
+  margin: 20px 4px 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-dim);
+}
+
+/* A block of rows with hairlines between them. Every row has a top line; the ::before pulls the
+   first visible row up by 1px so the card's edge clips its line, even when rows above it are
+   hidden (view-only rows, NowLyrics Pro rows). */
+.card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
+}
+
+.card::before {
+  content: '';
+  margin-bottom: -1px;
+}
+
+.card + .card {
+  margin-top: 10px;
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 13px 14px;
-  background: rgb(255 255 255 / 0.05);
-  cursor: pointer;
-}
-
-.row + .row {
+  gap: 12px;
+  min-height: 56px;
+  padding: 11px 14px 11px 12px;
   border-top: 1px solid rgb(255 255 255 / 0.06);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s ease;
 }
 
-.row:first-of-type {
-  border-radius: 14px 14px 0 0;
+@media (hover: hover) {
+  .row:hover {
+    background: rgb(255 255 255 / 0.035);
+  }
 }
 
-.row:last-of-type {
-  border-radius: 0 0 14px 14px;
+/* Small icon tile at the start of each row. */
+.row-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.08);
+  color: rgb(255 255 255 / 0.82);
+}
+
+.row-icon svg,
+.seg-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.row-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.row-icon .solid {
+  fill: currentColor;
+  stroke: none;
 }
 
 .group-note {
   margin: 8px 4px 0;
   font-size: 0.78rem;
+  line-height: 1.4;
   color: var(--ink-faint);
+}
+
+/* The description under the Lyrics view picker. */
+.view-note {
+  margin: 10px 4px 12px;
 }
 
 .row-text {
@@ -991,12 +1072,12 @@ html.oled .settings {
 }
 
 .row-title {
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 600;
 }
 
 .row-sub {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.35;
   color: var(--ink-dim);
 }
@@ -1089,6 +1170,13 @@ html.oled .settings {
 .segmented button:focus-visible {
   outline: 2px solid rgb(255 255 255 / 0.7);
   outline-offset: -2px;
+}
+
+/* Lyrics view picker: an icon over each name. */
+.seg-icon {
+  width: 22px;
+  height: 22px;
+  margin-bottom: 3px;
 }
 
 .seg-a {

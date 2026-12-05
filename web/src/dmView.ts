@@ -16,12 +16,12 @@ import type { NowPlaying } from './bridge/types';
 
 type Side = 'sent' | 'recv';
 
-interface DmWord {
+export interface DmWord {
   text: string;
   start: number;
 }
 
-interface DmLine {
+export interface DmLine {
   start: number;
   end: number;
   side: Side;
@@ -29,7 +29,7 @@ interface DmLine {
   words: DmWord[];
 }
 
-type Status = 'loading' | 'none' | 'ready' | 'unsynced';
+export type Status = 'loading' | 'none' | 'ready' | 'unsynced';
 
 const APPEAR_LEAD_MS = 40;
 const ANIMATE_WITHIN_MS = 1500; // only pop messages that just arrived (not a burst after a seek)
@@ -142,21 +142,7 @@ export class DmView {
 
   /** Read lines from am-lyrics; rebuild the chat when they change (new song, source switch). */
   private sync(host: HTMLElement | null) {
-    const root = host?.shadowRoot;
-    let status: Status = 'loading';
-    let lines: DmLine[] = [];
-    if (root) {
-      // Skip instrumental gaps and am-lyrics' credits footer (source, songwriters, version).
-      const els = [...root.querySelectorAll<HTMLElement>('.lyrics-line:not(.lyrics-gap):not(.lyrics-footer)')];
-      if (els.length) {
-        lines = els.map(readLine).filter((l): l is DmLine => !!l && !!l.text);
-        const synced = lines.some((l) => l.start > 0);
-        status = synced ? 'ready' : 'unsynced';
-        if (synced) lines.sort((a, b) => a.start - b.start);
-      } else if (root.querySelector('.no-lyrics')) {
-        status = 'none';
-      }
-    }
+    const { status, lines } = readLyricLines(host);
     const sig = `${status}|${lines.length}|${lines[0]?.start}|${lines.at(-1)?.start}|${lines[0]?.text}`;
     if (sig === this.signature) return;
     this.signature = sig;
@@ -280,6 +266,26 @@ export class DmView {
     this.programmaticScrollUntil = performance.now() + 700;
     this.chat.scrollTo({ top: this.chat.scrollHeight, behavior: 'smooth' });
   }
+}
+
+/** The lines and word timings am-lyrics has loaded (also used by Standby mode). */
+export function readLyricLines(host: HTMLElement | null): { status: Status; lines: DmLine[] } {
+  const root = host?.shadowRoot;
+  let status: Status = 'loading';
+  let lines: DmLine[] = [];
+  if (root) {
+    // Skip instrumental gaps and am-lyrics' credits footer (source, songwriters, version).
+    const els = [...root.querySelectorAll<HTMLElement>('.lyrics-line:not(.lyrics-gap):not(.lyrics-footer)')];
+    if (els.length) {
+      lines = els.map(readLine).filter((l): l is DmLine => !!l && !!l.text);
+      const synced = lines.some((l) => l.start > 0);
+      status = synced ? 'ready' : 'unsynced';
+      if (synced) lines.sort((a, b) => a.start - b.start);
+    } else if (root.querySelector('.no-lyrics')) {
+      status = 'none';
+    }
+  }
+  return { status, lines };
 }
 
 function readLine(el: HTMLElement): DmLine | null {

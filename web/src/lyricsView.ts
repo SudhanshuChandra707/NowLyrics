@@ -231,7 +231,7 @@ function injectTweaks(el: HTMLElement) {
 // credit (smaller, with the link labelled "Visit") and add a NowLyrics line under it:
 // app version, author, GitHub and Instagram.
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const AUTHOR_NAME = 'Shudd';
 const AUTHOR_URL = 'https://github.com/SudhanshuChandra707';
 const INSTAGRAM_URL = 'https://www.instagram.com/sudhanshu_chandra1?jplx=MTFlcmZwenNmN3Ayaw==';

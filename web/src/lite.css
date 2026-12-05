@@ -278,6 +278,7 @@ html.oled .upgrade {
   padding: 14px;
   border-radius: 14px;
   background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
   display: grid;
   gap: 6px;
 }
@@ -312,11 +313,44 @@ html.oled .upgrade {
   text-underline-offset: 2px;
 }
 
-.licences-title {
-  margin-top: 18px !important;
+/* Open-source licences: one row that unfolds into the list. */
+.licences-all {
+  margin-top: 10px;
+}
+
+.licences-all > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.05);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.licences-all > summary::-webkit-details-marker {
+  display: none;
+}
+
+.licences-all > summary .row-chevron {
+  transition: transform 0.2s ease;
+}
+
+.licences-all[open] > summary .row-chevron {
+  transform: rotate(90deg);
+}
+
+.licences-all > summary:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.7);
+  outline-offset: -2px;
 }
 
 .licences {
+  margin-top: 8px;
   border-radius: 14px;
   overflow: hidden;
   background: rgb(255 255 255 / 0.05);

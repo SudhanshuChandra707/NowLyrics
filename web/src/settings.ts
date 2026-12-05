@@ -10,6 +10,12 @@ export interface Settings {
   oled: boolean;
   /** Lyrics as Instagram-style direct messages. */
   dm: boolean;
+  /** Lock-screen clock with the lyrics one word at a time (never on together with DM mode). */
+  standby: boolean;
+  /** Standby mode: show the time. */
+  standbyClock: boolean;
+  /** Standby mode: show the day and date above the time. */
+  standbyDate: boolean;
   /** App accent colour (DM mode, switches). */
   accent: Accent;
   /** Artwork and controls hide after a few seconds and the lyrics take over; taps toggle them. */
@@ -36,6 +42,9 @@ const LEGACY_OLED_KEY = 'nowlyrics.oled';
 const DEFAULTS: Settings = {
   oled: false,
   dm: false,
+  standby: false,
+  standbyClock: true,
+  standbyDate: true,
   accent: 'teal',
   fullscreen: false,
   fisheye: false,

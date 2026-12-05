@@ -1,0 +1,259 @@
+/* Standby mode (src/standbyView.ts): lock-screen clock, lyrics one word at a time. */
+
+.sb {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sa-top) var(--sa-right) var(--sa-bottom) var(--sa-left);
+  color: #fff;
+  pointer-events: none;
+  --sb-size: calc(clamp(56px, min(19vw, 22vh), 210px) * var(--text-scale, 1));
+  /* Where the front word sits in the space below the clock. */
+  --sb-top: 56%;
+}
+
+html.standby-mode #app[data-state='playing'] .sb {
+  display: flex;
+  animation: lyrics-in 0.4s ease both;
+}
+
+html.standby-mode #app[data-state='playing'] .stage {
+  visibility: hidden;
+}
+
+/* The artwork behind is a little clearer than in the other views (blur 90px → 55px in
+   styles.css), so the cover shows through. Same brightness. OLED is black anyway. */
+html.standby-mode:not(.oled) #app[data-state='playing'] .backdrop-art {
+  filter: blur(55px) saturate(1.5) brightness(0.62);
+}
+
+/* Specks of light flying through the same space as the words (src/particles.ts). They fill the
+   whole screen, clock area included, behind everything else. */
+.sb-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Clock ---------- */
+
+.sb-clock {
+  position: relative;
+  margin-top: clamp(28px, 9vh, 96px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-shadow: 0 1px 18px rgb(0 0 0 / 0.25);
+}
+
+.sb-date {
+  font-size: clamp(13px, 1.9vh, 17px);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgb(255 255 255 / 0.78);
+}
+
+/* Glass digits. Three layers, all the same text in the same place (the view sizes them):
+   - .sb-time-glass frosts whatever is behind (artwork, particles): blurred, brighter and more
+     saturated, cut to the digits' shape by the SVG clip path;
+   - the SVG face adds the glass itself: a faint sheen (light from the top), and a thin bright rim
+     traced from the digits' outer edge (an SVG filter, not a stroke, so overlapping glyph parts
+     never show as lines);
+   - a soft shadow lifts the digits off the background. */
+.sb-time {
+  position: relative;
+  display: block;
+  font-size: clamp(60px, min(14vw, 15vh), 140px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  /* Proportional digits: Inter's fixed-width "1" has a foot that looks like a stray line in glass.
+     The clock is centred and re-measured every minute, so its changing width doesn't show. */
+  text-shadow: none;
+}
+
+.sb-time-glass,
+.sb-time-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sb-time-glass {
+  clip-path: url(#sb-time-clip);
+  background: rgb(255 255 255 / 0.14);
+  backdrop-filter: blur(16px) saturate(2) brightness(1.45);
+  -webkit-backdrop-filter: blur(16px) saturate(2) brightness(1.45);
+}
+
+.sb-time-svg {
+  overflow: visible;
+  filter: drop-shadow(0 6px 22px rgb(0 0 0 / 0.22));
+}
+
+.sb-time-face {
+  fill: url(#sb-time-sheen);
+}
+
+/* Solid copy that the #sb-time-rim filter turns into the bright edge. */
+.sb-time-rim {
+  fill: #fff;
+}
+
+/* OLED: nothing behind to frost, so the glass is a clear, bright outline with a faint fill. */
+html.oled .sb-time-glass {
+  background: rgb(255 255 255 / 0.06);
+}
+
+/* Settings → Clock / Day and date. With both off the words get the whole screen. */
+html.sb-no-clock .sb-time,
+html.sb-no-date .sb-date,
+html.sb-no-clock.sb-no-date .sb-clock {
+  display: none;
+}
+
+/* ---------- Words ---------- */
+
+.sb-stage {
+  position: relative;
+  align-self: stretch;
+  flex: 1;
+  overflow: hidden;
+}
+
+
+/* The camera. The vanishing point sits a little above the front word, so the words coming up
+   stack closely above it, each smaller than the last. */
+.sb-space {
+  position: absolute;
+  inset: 0;
+  perspective: 800px;
+  perspective-origin: 50% calc(var(--sb-top) - 1.5 * var(--sb-size));
+}
+
+.sb-word {
+  position: absolute;
+  left: 50%;
+  top: var(--sb-top);
+  white-space: nowrap;
+  font-family: var(--lyric-font);
+  font-size: var(--sb-size);
+  font-weight: 800;
+  font-size-adjust: var(--lyric-adjust);
+  font-synthesis: var(--lyric-synthesis);
+  letter-spacing: var(--lyric-tracking);
+  line-height: 1;
+  --fit: 1;
+  --dx: 0px;
+  --z: -6000px;
+  transform: translate(-50%, -50%) translate3d(var(--dx), 0, var(--z)) scale(var(--fit));
+  opacity: 0;
+  /* Moving closer: a quick start that glides into place (expo-out). Words further back follow a
+     moment later (--lag), so the line moves forward like a wave rather than in one block. */
+  --lag: 0ms;
+  transition:
+    transform 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--lag),
+    opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--lag),
+    filter 0.6s ease var(--lag);
+  will-change: transform, opacity, filter;
+}
+
+/* Far away and out of view, before it emerges. */
+.sb-word[data-slot='spawn'] {
+  transition: none;
+}
+
+/* The word being sung, at the front. While it's sung it keeps drifting gently closer, so the
+   journey never stops (--dur: the word's length, set by the view). */
+.sb-word[data-slot='0'] {
+  --z: 0px;
+  opacity: 1;
+  text-shadow: 0 0 0.3em rgb(255 255 255 / 0.3);
+}
+
+.sb-word[data-slot='0'],
+.sb-word[data-slot='pass'] {
+  animation: sb-drift var(--dur, 1s) cubic-bezier(0.3, 0, 0.7, 1) forwards;
+}
+
+@keyframes sb-drift {
+  to {
+    scale: 1.07;
+  }
+}
+
+/* Upcoming words, further and further away: 45% and 27% of full size, and dimmer than the word
+   being sung. The third waits unseen and fades in as it moves up. */
+.sb-word[data-slot='1'] {
+  --z: -980px;
+  --lag: 40ms;
+  opacity: 0.5;
+}
+
+.sb-word[data-slot='2'] {
+  --z: -2160px;
+  --lag: 80ms;
+  opacity: 0.24;
+}
+
+.sb-word[data-slot='3'] {
+  --z: -3900px;
+  --lag: 120ms;
+  opacity: 0;
+}
+
+/* Sung: it rushes past the camera, speeding up as it comes, blurring and dropping out of view.
+   It stays visible for the first part of the rush, so you see it go by. */
+.sb-word[data-slot='pass'] {
+  --z: 620px;
+  opacity: 0;
+  filter: blur(14px);
+  transition:
+    transform 0.8s cubic-bezier(0.45, 0, 0.75, 0.25),
+    opacity 0.55s cubic-bezier(0.55, 0, 1, 0.45) 0.12s,
+    filter 0.55s cubic-bezier(0.55, 0, 1, 0.45) 0.05s;
+}
+
+/* Seeked backwards: words not needed any more sink back into the distance. */
+.sb-word[data-slot='back'] {
+  --z: -6000px;
+  opacity: 0;
+}
+
+/* Devanagari matras need room above and below. */
+html[data-font='hindi'] .sb-word {
+  line-height: 1.35;
+}
+
+.sb-notice {
+  position: absolute;
+  inset: 45% 24px auto;
+  margin: 0;
+  text-align: center;
+  font-size: 17px;
+  color: rgb(255 255 255 / 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No travelling: words fade in and out where they stand. */
+  .sb-word,
+  .sb-word[data-slot='pass'] {
+    transition: opacity 0.3s ease;
+    filter: none;
+  }
+  .sb-word[data-slot='pass'] {
+    --z: 0px;
+  }
+  .sb-word[data-slot='0'],
+  .sb-word[data-slot='pass'] {
+    animation: none;
+  }
+  .sb-particles {
+    display: none;
+  }
+}

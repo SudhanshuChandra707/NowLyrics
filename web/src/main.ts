@@ -8,6 +8,7 @@ import '@fontsource-variable/dancing-script/wght.css';
 import '@fontsource-variable/playfair-display/wght.css';
 import './styles.css';
 import './dm.css';
+import './standby.css';
 import './lite.css';
 import { Backdrop } from './background';
 import { createAndroidBridge, isAndroidHost } from './bridge/android';
@@ -20,6 +21,7 @@ import { DmView } from './dmView';
 import { FocusLayout } from './focusLayout';
 import { LyricsView } from './lyricsView';
 import { normalize } from './normalize';
+import { StandbyView } from './standbyView';
 import {
   ACCENTS,
   FONTS,
@@ -75,6 +77,7 @@ const seekToLyric = (lyricMs: number) => {
 };
 const lyrics = new LyricsView($('.lyrics-host'), seekToLyric);
 const dm = new DmView($('section.dm'), seekToLyric);
+const standby = new StandbyView($('section.sb'));
 
 let current: NowPlaying | null = null;
 
@@ -84,6 +87,7 @@ function render(raw: NowPlaying | null) {
   clock.update(np);
   lyrics.setTrack(np);
   dm.setTrack(np);
+  standby.setTrack(np);
 
   if (app.dataset.state !== 'permission') app.dataset.state = np ? 'playing' : 'empty';
   paintSeek(true);
@@ -150,9 +154,11 @@ const moodsOf = (s: Settings): Moods => ({ fisheye: s.fisheye, drop: s.drop, foc
 const frame = () => {
   const t = clock.now();
   if (current) lyrics.tick(t);
-  // DM mode draws its own messages; the (hidden) lyrics element only supplies the data.
-  wordMotion.tick(lyrics.element, t, current && !settings.dm ? moodsOf(settings) : NO_MOODS);
+  // DM and Standby modes draw their own lyrics; the (hidden) lyrics element only supplies the data.
+  const ownView = settings.dm || settings.standby;
+  wordMotion.tick(lyrics.element, t, current && !ownView ? moodsOf(settings) : NO_MOODS);
   if (current && settings.dm) dm.tick(lyrics.element, t);
+  if (current && settings.standby) standby.tick(lyrics.element, t);
   if (current && !app.classList.contains('idle')) paintSeek();
   requestAnimationFrame(frame);
 };
@@ -229,6 +235,13 @@ function applySettings(next: Settings) {
   html.classList.toggle('oled', next.oled);
   html.classList.toggle('fullscreen', next.fullscreen);
   html.classList.toggle('dm-mode', next.dm);
+  html.classList.toggle('standby-mode', next.standby);
+  // Which lyrics view is picked; settings show only the options for it (data-view-only).
+  const view = next.dm ? 'dm' : next.standby ? 'standby' : 'classic';
+  html.dataset.view = view;
+  // Standby mode's clock and date can each be switched off.
+  html.classList.toggle('sb-no-clock', !next.standbyClock);
+  html.classList.toggle('sb-no-date', !next.standbyDate);
   html.dataset.accent = next.accent;
   html.dataset.font = next.font;
   html.style.setProperty('--text-scale', String(TEXT_SCALE[next.textSize]));
@@ -251,9 +264,12 @@ function applySettings(next: Settings) {
   for (const b of settingsPanel.querySelectorAll<HTMLElement>('[data-action="accent"]')) {
     b.setAttribute('aria-checked', String(b.dataset.value === next.accent));
   }
+  for (const b of settingsPanel.querySelectorAll<HTMLElement>('[data-action="view"]')) {
+    b.setAttribute('aria-checked', String(b.dataset.value === view));
+  }
 
-  // Leaving full-screen mode or switching DM: bring the artwork back (and shrink zoomed lyrics).
-  if (prev.fullscreen !== next.fullscreen || prev.dm !== next.dm) wake();
+  // Leaving full-screen mode or switching DM / Standby: bring the artwork back (and shrink zoomed lyrics).
+  if (prev.fullscreen !== next.fullscreen || prev.dm !== next.dm || prev.standby !== next.standby) wake();
 
   // Lyrics area or text size changed: settle the current line into its new spot.
   if (prev.fullscreen !== next.fullscreen || prev.textSize !== next.textSize) {
@@ -319,6 +335,13 @@ const actions: Record<string, (btn?: HTMLElement) => void> = {
   font: (btn) => {
     const value = btn?.dataset.value as LyricFont | undefined;
     if (value && FONTS.includes(value)) applySettings({ ...settings, font: value });
+  },
+  // Lyrics view: Classic, Messages (DM mode) or Standby. Only one at a time.
+  view: (btn) => {
+    const value = btn?.dataset.value;
+    if (value === 'classic' || value === 'dm' || value === 'standby') {
+      applySettings({ ...settings, dm: value === 'dm', standby: value === 'standby' });
+    }
   },
   accent: (btn) => {
     const value = btn?.dataset.value as Accent | undefined;
@@ -389,6 +412,7 @@ const focus = new FocusLayout(app, $('.lyrics-pane'), $('.lyrics-host'));
 const shouldExpand = () =>
   isFullscreen() &&
   !settings.dm &&
+  !settings.standby &&
   app.classList.contains('idle') &&
   !portraitLayout.matches &&
   app.dataset.state === 'playing';

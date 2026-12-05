@@ -124,6 +124,45 @@
         </div>
       </section>
 
+      <!-- Standby mode: lock-screen clock, lyrics one word at a time (see src/standbyView.ts). -->
+      <section class="sb" aria-label="Lyrics, one word at a time">
+        <canvas class="sb-particles" aria-hidden="true"></canvas>
+        <div class="sb-clock">
+          <span class="sb-date"></span>
+          <!-- Glass digits: the SVG text is drawn on top, and the same text cuts the frosted layer
+               underneath to the digits' shape (see .sb-time in src/standby.css). -->
+          <span class="sb-time" role="img">
+            <span class="sb-time-glass"></span>
+            <svg class="sb-time-svg" aria-hidden="true">
+              <defs>
+                <clipPath id="sb-time-clip"><text class="sb-time-shape"></text></clipPath>
+                <linearGradient id="sb-time-sheen" x1="0" y1="0" x2="0.35" y2="1">
+                  <stop offset="0" stop-color="#fff" stop-opacity="0.75" />
+                  <stop offset="0.45" stop-color="#fff" stop-opacity="0.1" />
+                  <stop offset="0.8" stop-color="#fff" stop-opacity="0.04" />
+                  <stop offset="1" stop-color="#fff" stop-opacity="0.22" />
+                </linearGradient>
+                <!-- The rim: a thin band just inside the digits' outer edge. Taken from a solid copy of
+                     the text, so pieces that overlap inside a glyph (like the 4's bar and stem) leave
+                     no lines. -->
+                <filter id="sb-time-rim" x="-5%" y="-10%" width="110%" height="120%">
+                  <feMorphology in="SourceAlpha" operator="erode" radius="1.4" result="inner" />
+                  <feComposite in="SourceAlpha" in2="inner" operator="out" result="edge" />
+                  <feFlood flood-color="#fff" flood-opacity="0.62" />
+                  <feComposite in2="edge" operator="in" />
+                </filter>
+              </defs>
+              <text class="sb-time-face"></text>
+              <text class="sb-time-rim" filter="url(#sb-time-rim)"></text>
+            </svg>
+          </span>
+        </div>
+        <div class="sb-stage" aria-hidden="true">
+          <div class="sb-space"></div>
+          <p class="sb-notice" hidden></p>
+        </div>
+      </section>
+
       <div class="notice empty-notice">
         <div class="full-only">
           <p class="notice-title">Nothing playing</p>
@@ -275,250 +314,304 @@
           <h2>Settings</h2>
         </header>
 
-        <section class="group lite-only">
-          <h3>Music apps</h3>
-          <button class="row row-button if-no-pro" data-action="open-upgrade">
-            <span class="row-text">
-              <span class="row-title">Get NowLyrics Pro</span>
-              <span class="row-sub">Free. Lyrics for any music app, online or offline, with tap-to-jump.</span>
-            </span>
-            <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-          </button>
-          <button class="row row-button if-pro" data-action="open-pro">
-            <span class="row-text">
-              <span class="row-title">Open NowLyrics Pro</span>
-              <span class="row-sub">It's installed: use it for music apps other than Spotify.</span>
-            </span>
-            <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-          </button>
-          <button class="row row-button" data-action="open-spotify">
-            <span class="row-text">
-              <span class="row-title">Open Spotify</span>
-              <span class="row-sub">Lyrics not showing? In Spotify, turn on Settings → Playback → Device broadcast status.</span>
-            </span>
-            <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-          </button>
-        </section>
+        <!-- Only the body scrolls, so the header stays put. Rows sit in .card blocks; anything marked
+             data-view-only shows only while that lyrics view is picked (html[data-view], main.ts). -->
+        <div class="settings-body">
+          <section class="group lite-only">
+            <h3>Music apps</h3>
+            <div class="card">
+              <button class="row row-button if-no-pro" data-action="open-upgrade">
+                <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8Z" /></svg></span>
+                <span class="row-text">
+                  <span class="row-title">Get NowLyrics Pro</span>
+                  <span class="row-sub">Free. Any music app, online or offline, with tap-to-jump.</span>
+                </span>
+                <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+              </button>
+              <button class="row row-button if-pro" data-action="open-pro">
+                <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8Z" /></svg></span>
+                <span class="row-text">
+                  <span class="row-title">Open NowLyrics Pro</span>
+                  <span class="row-sub">Installed. Use it for apps other than Spotify.</span>
+                </span>
+                <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+              </button>
+              <button class="row row-button" data-action="open-spotify">
+                <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 17.5V6.2l10-2v11.3" /><circle cx="6.6" cy="17.5" r="2.4" /><circle cx="16.6" cy="15.5" r="2.4" /></svg></span>
+                <span class="row-text">
+                  <span class="row-title">Open Spotify</span>
+                  <span class="row-sub">Lyrics not showing? Turn on Settings → Playback → Device broadcast status.</span>
+                </span>
+                <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+              </button>
+            </div>
+          </section>
 
-        <section class="group">
-          <h3>Display</h3>
-          <label class="row">
-            <span class="row-text">
-              <span class="row-title">OLED mode</span>
-              <span class="row-sub">Pure black background.</span>
-            </span>
-            <input type="checkbox" role="switch" class="switch" data-setting="oled" />
-          </label>
-          <label class="row">
-            <span class="row-text">
-              <span class="row-title">DM mode</span>
-              <span class="row-sub">
-                Lyrics arrive as Instagram-style messages. In duets, the second singer's lines come in as replies.
-              </span>
-            </span>
-            <input type="checkbox" role="switch" class="switch" data-setting="dm" />
-          </label>
-          <label class="row">
-            <span class="row-text">
-              <span class="row-title">Full-screen lyrics</span>
-              <span class="row-sub">
-                Artwork and controls hide after a few seconds and the lyrics take over. Tap empty space to show
-                or hide them. Turn off to keep the artwork on screen.
-              </span>
-            </span>
-            <input type="checkbox" role="switch" class="switch" data-setting="fullscreen" />
-          </label>
-          <label class="row">
-            <span class="row-text">
-              <span class="row-title">Blur distant lines</span>
-              <span class="row-sub">Soften lines away from the one being sung.</span>
-            </span>
-            <input type="checkbox" role="switch" class="switch" data-setting="blur" />
-          </label>
-          <label class="row">
-            <span class="row-text">
-              <span class="row-title">Hide sung lines</span>
-              <span class="row-sub">Only show what's coming up.</span>
-            </span>
-            <input type="checkbox" role="switch" class="switch" data-setting="hidePlayed" />
-          </label>
-        </section>
-
-        <section class="group">
-          <h3>Accent colour</h3>
-          <div class="swatches" role="radiogroup" aria-label="Accent colour">
-            <button role="radio" data-action="accent" data-value="teal" aria-checked="true">
-              <span class="swatch" style="--a: #1e8c88; --b: #2bb3ad"></span>Teal
-            </button>
-            <button role="radio" data-action="accent" data-value="violet" aria-checked="false">
-              <span class="swatch" style="--a: #6a4bff; --b: #a35cff"></span>Violet
-            </button>
-            <button role="radio" data-action="accent" data-value="rose" aria-checked="false">
-              <span class="swatch" style="--a: #e0336f; --b: #ff6a95"></span>Rose
-            </button>
-            <button role="radio" data-action="accent" data-value="sunset" aria-checked="false">
-              <span class="swatch" style="--a: #f0651f; --b: #ffa23a"></span>Sunset
-            </button>
-          </div>
-          <p class="group-note">Colours DM mode and the switches.</p>
-        </section>
-
-        <section class="group">
-          <h3>Moods</h3>
-          <label class="row row-master">
-            <span class="row-text">
-              <span class="row-title">All moods</span>
-              <span class="row-sub">Turn every mood on or off at once.</span>
-            </span>
-            <input type="checkbox" role="switch" class="switch" data-master="moods" aria-label="All moods" />
-          </label>
-          <label class="row">
-            <span class="row-text">
-              <span class="row-title">Fisheye</span>
-              <span class="row-sub">Magnify the word being sung.</span>
-            </span>
-            <input type="checkbox" role="switch" class="switch" data-setting="fisheye" />
-          </label>
-          <label class="row">
-            <span class="row-text">
-              <span class="row-title">Drop</span>
-              <span class="row-sub">Words fall into place from above as they're sung.</span>
-            </span>
-            <input type="checkbox" role="switch" class="switch" data-setting="drop" />
-          </label>
-          <label class="row">
-            <span class="row-text">
-              <span class="row-title">Focus</span>
-              <span class="row-sub">Only the word being sung is lit; everything else fades to black.</span>
-            </span>
-            <input type="checkbox" role="switch" class="switch" data-setting="focus" />
-          </label>
-          <label class="row">
-            <span class="row-text">
-              <span class="row-title">Wave</span>
-              <span class="row-sub">A gentle wave lifts each word as it's sung.</span>
-            </span>
-            <input type="checkbox" role="switch" class="switch" data-setting="wave" />
-          </label>
-          <p class="group-note">Moods can be combined: switch on any mix.</p>
-        </section>
-
-        <section class="group">
-          <h3>Lyrics font</h3>
-          <div class="segmented fonts" role="radiogroup" aria-label="Lyrics font">
-            <button role="radio" data-action="font" data-value="default" aria-checked="true">
-              <span class="font-sample">Aa</span>Default
-            </button>
-            <button role="radio" data-action="font" data-value="typewriter" aria-checked="false">
-              <span class="font-sample typewriter">Aa</span>Typewriter
-            </button>
-            <button role="radio" data-action="font" data-value="cursive" aria-checked="false">
-              <span class="font-sample cursive">Aa</span>Cursive
-            </button>
-            <button role="radio" data-action="font" data-value="serif" aria-checked="false">
-              <span class="font-sample serif">Aa</span>Serif
-            </button>
-            <button role="radio" class="font-wide" data-action="font" data-value="hindi" aria-checked="false">
-              <span class="font-sample hindi" lang="hi">अआ</span>
-              <span class="font-label">Hindi<span class="font-hint">Best for songs with Hindi lyrics</span></span>
-            </button>
-          </div>
-          <p class="group-note">Hindi lyrics show correctly in every font; the Hindi font is made for them.</p>
-        </section>
-
-        <section class="group">
-          <h3>Lyrics size</h3>
-          <div class="segmented" role="radiogroup" aria-label="Lyrics size">
-            <button role="radio" data-action="text-size" data-value="small" aria-checked="false">
-              <span class="seg-a small">A</span>Small
-            </button>
-            <button role="radio" data-action="text-size" data-value="default" aria-checked="true">
-              <span class="seg-a">A</span>Default
-            </button>
-            <button role="radio" data-action="text-size" data-value="large" aria-checked="false">
-              <span class="seg-a large">A</span>Large
-            </button>
-          </div>
-        </section>
-
-        <section class="group about">
-          <h3>About</h3>
-          <div class="about-card">
-            <p class="about-name"><span class="about-app">NowLyrics</span> <span class="about-version">1.2.0</span></p>
-            <p class="about-by">
-              Made by Sudhanshu Chandra ·
-              <a href="https://github.com/SudhanshuChandra707" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <section class="group">
+            <h3>Lyrics view</h3>
+            <div class="segmented views" role="radiogroup" aria-label="Lyrics view">
+              <button role="radio" data-action="view" data-value="classic" aria-checked="true">
+                <svg class="seg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h10M5 17h12" /></svg>Classic
+              </button>
+              <button role="radio" data-action="view" data-value="dm" aria-checked="false">
+                <svg class="seg-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20 11.5a7.6 7.6 0 0 1-11.2 6.7L4 19.6l1.4-4.5A7.6 7.6 0 1 1 20 11.5Z" />
+                </svg>Messages
+              </button>
+              <button role="radio" data-action="view" data-value="standby" aria-checked="false">
+                <svg class="seg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.3" /><path d="M12 7.6V12l2.9 1.9" /></svg>Standby
+              </button>
+            </div>
+            <p class="group-note view-note" data-view-only="classic">Lyrics scroll line by line and light up word by word.</p>
+            <p class="group-note view-note" data-view-only="dm">
+              Lyrics arrive as Instagram-style messages. In duets, the second singer replies.
             </p>
-            <p class="about-privacy">
-              No account, no ads, no tracking. To find lyrics, the song's title, artist, album and length are
-              sent to public lyrics services.
+            <p class="group-note view-note" data-view-only="standby">
+              A clock, with the lyrics flying towards you one word at a time.
             </p>
-          </div>
 
-          <h3 class="licences-title">Open-source licences</h3>
-          <div class="licences">
-            <details data-licence="nowlyrics-MIT.txt">
-              <summary><span>NowLyrics</span><span class="lic">MIT</span></summary>
-              <pre></pre>
-            </details>
-            <details data-licence="am-lyrics-MPL-2.0.txt">
-              <summary><span>am-lyrics (lyrics rendering)</span><span class="lic">MPL-2.0</span></summary>
-              <p class="lic-note">
-                Used unmodified. Source:
-                <a href="https://github.com/uimaxbai/apple-music-web-components" target="_blank" rel="noopener noreferrer"
-                  >github.com/uimaxbai/apple-music-web-components</a
-                >
+            <div class="card" data-view-only="classic">
+              <label class="row">
+                <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.8c3.4 4 5.4 7 5.4 9.7a5.4 5.4 0 0 1-10.8 0c0-2.7 2-5.7 5.4-9.7Z" /></svg></span>
+                <span class="row-text">
+                  <span class="row-title">Blur distant lines</span>
+                  <span class="row-sub">Soften lines away from the one being sung.</span>
+                </span>
+                <input type="checkbox" role="switch" class="switch" data-setting="blur" />
+              </label>
+              <label class="row">
+                <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 3.5l17 17M10.4 5.3A9 9 0 0 1 12 5.2c4.8 0 8 4.2 9 6.8a12 12 0 0 1-2.5 3.6M6.6 6.7A12.5 12.5 0 0 0 3 12c1 2.6 4.2 6.8 9 6.8a9 9 0 0 0 4.3-1.1M10 10a2.8 2.8 0 0 0 4 4" /></svg></span>
+                <span class="row-text">
+                  <span class="row-title">Hide sung lines</span>
+                  <span class="row-sub">Only show what's coming up.</span>
+                </span>
+                <input type="checkbox" role="switch" class="switch" data-setting="hidePlayed" />
+              </label>
+            </div>
+            <div class="card" data-view-only="standby">
+              <label class="row">
+                <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.3" /><path d="M12 7.6V12l2.9 1.9" /></svg></span>
+                <span class="row-text">
+                  <span class="row-title">Clock</span>
+                  <span class="row-sub">Show the time.</span>
+                </span>
+                <input type="checkbox" role="switch" class="switch" data-setting="standbyClock" />
+              </label>
+              <label class="row">
+                <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M4 10h16M8.5 3.6v3.6M15.5 3.6v3.6" /></svg></span>
+                <span class="row-text">
+                  <span class="row-title">Day and date</span>
+                  <span class="row-sub">Show the day and date above the time.</span>
+                </span>
+                <input type="checkbox" role="switch" class="switch" data-setting="standbyDate" />
+              </label>
+            </div>
+          </section>
+
+          <section class="group" data-view-only="classic">
+            <h3>Moods</h3>
+            <div class="card">
+              <label class="row row-master">
+                <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.8l1.7 5 5 1.7-5 1.7-1.7 5-1.7-5-5-1.7 5-1.7Z" /><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7Z" /></svg></span>
+                <span class="row-text">
+                  <span class="row-title">All moods</span>
+                  <span class="row-sub">Turn every mood on or off at once.</span>
+                </span>
+                <input type="checkbox" role="switch" class="switch" data-master="moods" aria-label="All moods" />
+              </label>
+              <label class="row">
+                <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.8" /><path d="M14.8 14.8 19.8 19.8" /></svg></span>
+                <span class="row-text">
+                  <span class="row-title">Fisheye</span>
+                  <span class="row-sub">Magnify the word being sung.</span>
+                </span>
+                <input type="checkbox" role="switch" class="switch" data-setting="fisheye" />
+              </label>
+              <label class="row">
+                <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v10.5M7.6 10.2 12 14.6l4.4-4.4M5 19.5h14" /></svg></span>
+                <span class="row-text">
+                  <span class="row-title">Drop</span>
+                  <span class="row-sub">Words fall into place as they're sung.</span>
+                </span>
+                <input type="checkbox" role="switch" class="switch" data-setting="drop" />
+              </label>
+              <label class="row">
+                <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.3" /><circle cx="12" cy="12" r="2.6" class="solid" /></svg></span>
+                <span class="row-text">
+                  <span class="row-title">Focus</span>
+                  <span class="row-sub">Only the word being sung stays lit.</span>
+                </span>
+                <input type="checkbox" role="switch" class="switch" data-setting="focus" />
+              </label>
+              <label class="row">
+                <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.8 12c1.5-2.8 3.1-2.8 4.6 0s3.1 2.8 4.6 0 3.1-2.8 4.6 0 3.1 2.8 4.6 0" /></svg></span>
+                <span class="row-text">
+                  <span class="row-title">Wave</span>
+                  <span class="row-sub">A gentle wave lifts each word.</span>
+                </span>
+                <input type="checkbox" role="switch" class="switch" data-setting="wave" />
+              </label>
+            </div>
+            <p class="group-note">Mix and match: any combination works.</p>
+          </section>
+
+          <section class="group">
+            <h3>Appearance</h3>
+            <div class="card">
+              <label class="row">
+                <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19.5 14.6A7.8 7.8 0 1 1 9.4 4.5a6.2 6.2 0 0 0 10.1 10.1Z" /></svg></span>
+                <span class="row-text">
+                  <span class="row-title">OLED mode</span>
+                  <span class="row-sub">Pure black background.</span>
+                </span>
+                <input type="checkbox" role="switch" class="switch" data-setting="oled" />
+              </label>
+              <label class="row">
+                <span class="row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 9V4.5H9M19.5 9V4.5H15M4.5 15v4.5H9M19.5 15v4.5H15" /></svg></span>
+                <span class="row-text">
+                  <span class="row-title">Full-screen lyrics</span>
+                  <span class="row-sub">Artwork and controls hide after a few seconds. Tap empty space to bring them back.</span>
+                </span>
+                <input type="checkbox" role="switch" class="switch" data-setting="fullscreen" />
+              </label>
+            </div>
+
+            <h4 class="sub-label">Accent colour</h4>
+            <div class="swatches" role="radiogroup" aria-label="Accent colour">
+              <button role="radio" data-action="accent" data-value="teal" aria-checked="true">
+                <span class="swatch" style="--a: #1e8c88; --b: #2bb3ad"></span>Teal
+              </button>
+              <button role="radio" data-action="accent" data-value="violet" aria-checked="false">
+                <span class="swatch" style="--a: #6a4bff; --b: #a35cff"></span>Violet
+              </button>
+              <button role="radio" data-action="accent" data-value="rose" aria-checked="false">
+                <span class="swatch" style="--a: #e0336f; --b: #ff6a95"></span>Rose
+              </button>
+              <button role="radio" data-action="accent" data-value="sunset" aria-checked="false">
+                <span class="swatch" style="--a: #f0651f; --b: #ffa23a"></span>Sunset
+              </button>
+            </div>
+
+            <h4 class="sub-label">Lyrics font</h4>
+            <div class="segmented fonts" role="radiogroup" aria-label="Lyrics font">
+              <button role="radio" data-action="font" data-value="default" aria-checked="true">
+                <span class="font-sample">Aa</span>Default
+              </button>
+              <button role="radio" data-action="font" data-value="typewriter" aria-checked="false">
+                <span class="font-sample typewriter">Aa</span>Typewriter
+              </button>
+              <button role="radio" data-action="font" data-value="cursive" aria-checked="false">
+                <span class="font-sample cursive">Aa</span>Cursive
+              </button>
+              <button role="radio" data-action="font" data-value="serif" aria-checked="false">
+                <span class="font-sample serif">Aa</span>Serif
+              </button>
+              <button role="radio" class="font-wide" data-action="font" data-value="hindi" aria-checked="false">
+                <span class="font-sample hindi" lang="hi">अआ</span>
+                <span class="font-label">Hindi<span class="font-hint">Best for songs with Hindi lyrics</span></span>
+              </button>
+            </div>
+
+            <h4 class="sub-label">Lyrics size</h4>
+            <div class="segmented" role="radiogroup" aria-label="Lyrics size">
+              <button role="radio" data-action="text-size" data-value="small" aria-checked="false">
+                <span class="seg-a small">A</span>Small
+              </button>
+              <button role="radio" data-action="text-size" data-value="default" aria-checked="true">
+                <span class="seg-a">A</span>Default
+              </button>
+              <button role="radio" data-action="text-size" data-value="large" aria-checked="false">
+                <span class="seg-a large">A</span>Large
+              </button>
+            </div>
+            <p class="group-note">The accent colours the switches and the Messages view. Every font shows Hindi correctly.</p>
+          </section>
+
+          <section class="group about">
+            <h3>About</h3>
+            <div class="about-card">
+              <p class="about-name"><span class="about-app">NowLyrics</span> <span class="about-version">1.3.0</span></p>
+              <p class="about-by">
+                Made by Sudhanshu Chandra ·
+                <a href="https://github.com/SudhanshuChandra707" target="_blank" rel="noopener noreferrer">GitHub</a>
               </p>
-              <pre></pre>
-            </details>
-            <details data-licence="monochrome-Apache-2.0.txt">
-              <summary><span>Monochrome (lyrics styling)</span><span class="lic">Apache-2.0</span></summary>
-              <p class="lic-note">
-                Fullscreen lyrics styling adapted from
-                <a href="https://github.com/monochrome-music/monochrome" target="_blank" rel="noopener noreferrer"
-                  >github.com/monochrome-music/monochrome</a
-                >. The same licence covers AndroidX in the Android app.
+              <p class="about-privacy">
+                No account, no ads, no tracking. To find lyrics, the song's title, artist, album and length are
+                sent to public lyrics services.
               </p>
-              <pre></pre>
+            </div>
+
+            <!-- One row that opens the full list. -->
+            <details class="licences-all">
+              <summary>
+                <span>Open-source licences</span>
+                <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+              </summary>
+              <div class="licences">
+                <details data-licence="nowlyrics-MIT.txt">
+                  <summary><span>NowLyrics</span><span class="lic">MIT</span></summary>
+                  <pre></pre>
+                </details>
+                <details data-licence="am-lyrics-MPL-2.0.txt">
+                  <summary><span>am-lyrics (lyrics rendering)</span><span class="lic">MPL-2.0</span></summary>
+                  <p class="lic-note">
+                    Used unmodified. Source:
+                    <a href="https://github.com/uimaxbai/apple-music-web-components" target="_blank" rel="noopener noreferrer"
+                      >github.com/uimaxbai/apple-music-web-components</a
+                    >
+                  </p>
+                  <pre></pre>
+                </details>
+                <details data-licence="monochrome-Apache-2.0.txt">
+                  <summary><span>Monochrome (lyrics styling)</span><span class="lic">Apache-2.0</span></summary>
+                  <p class="lic-note">
+                    Fullscreen lyrics styling adapted from
+                    <a href="https://github.com/monochrome-music/monochrome" target="_blank" rel="noopener noreferrer"
+                      >github.com/monochrome-music/monochrome</a
+                    >. The same licence covers AndroidX in the Android app.
+                  </p>
+                  <pre></pre>
+                </details>
+                <details data-licence="lit-BSD-3-Clause.txt">
+                  <summary><span>Lit</span><span class="lic">BSD-3-Clause</span></summary>
+                  <pre></pre>
+                </details>
+                <details data-licence="capacitor-MIT.txt">
+                  <summary><span>Capacitor (Android app)</span><span class="lic">MIT</span></summary>
+                  <pre></pre>
+                </details>
+                <details data-licence="webview2-sdk.txt">
+                  <summary><span>WebView2 SDK (Windows app)</span><span class="lic">BSD-3-Clause</span></summary>
+                  <pre></pre>
+                </details>
+                <details data-licence="inter-OFL-1.1.txt">
+                  <summary><span>Inter font</span><span class="lic">OFL-1.1</span></summary>
+                  <pre></pre>
+                </details>
+                <details data-licence="noto-sans-devanagari-OFL-1.1.txt">
+                  <summary><span>Noto Sans Devanagari font</span><span class="lic">OFL-1.1</span></summary>
+                  <pre></pre>
+                </details>
+                <details data-licence="special-elite-Apache-2.0.txt">
+                  <summary><span>Special Elite font</span><span class="lic">Apache-2.0</span></summary>
+                  <pre></pre>
+                </details>
+                <details data-licence="dancing-script-OFL-1.1.txt">
+                  <summary><span>Dancing Script font</span><span class="lic">OFL-1.1</span></summary>
+                  <pre></pre>
+                </details>
+                <details data-licence="playfair-display-OFL-1.1.txt">
+                  <summary><span>Playfair Display font</span><span class="lic">OFL-1.1</span></summary>
+                  <pre></pre>
+                </details>
+                <details data-licence="NOTICE.txt">
+                  <summary><span>Notices</span><span class="lic">NOTICE</span></summary>
+                  <pre></pre>
+                </details>
+              </div>
             </details>
-            <details data-licence="lit-BSD-3-Clause.txt">
-              <summary><span>Lit</span><span class="lic">BSD-3-Clause</span></summary>
-              <pre></pre>
-            </details>
-            <details data-licence="capacitor-MIT.txt">
-              <summary><span>Capacitor (Android app)</span><span class="lic">MIT</span></summary>
-              <pre></pre>
-            </details>
-            <details data-licence="webview2-sdk.txt">
-              <summary><span>WebView2 SDK (Windows app)</span><span class="lic">BSD-3-Clause</span></summary>
-              <pre></pre>
-            </details>
-            <details data-licence="inter-OFL-1.1.txt">
-              <summary><span>Inter font</span><span class="lic">OFL-1.1</span></summary>
-              <pre></pre>
-            </details>
-            <details data-licence="noto-sans-devanagari-OFL-1.1.txt">
-              <summary><span>Noto Sans Devanagari font</span><span class="lic">OFL-1.1</span></summary>
-              <pre></pre>
-            </details>
-            <details data-licence="special-elite-Apache-2.0.txt">
-              <summary><span>Special Elite font</span><span class="lic">Apache-2.0</span></summary>
-              <pre></pre>
-            </details>
-            <details data-licence="dancing-script-OFL-1.1.txt">
-              <summary><span>Dancing Script font</span><span class="lic">OFL-1.1</span></summary>
-              <pre></pre>
-            </details>
-            <details data-licence="playfair-display-OFL-1.1.txt">
-              <summary><span>Playfair Display font</span><span class="lic">OFL-1.1</span></summary>
-              <pre></pre>
-            </details>
-            <details data-licence="NOTICE.txt">
-              <summary><span>Notices</span><span class="lic">NOTICE</span></summary>
-              <pre></pre>
-            </details>
-          </div>
-        </section>
+          </section>
+        </div>
       </aside>
     </div>
     <script type="module" src="./src/main.ts"></script>
