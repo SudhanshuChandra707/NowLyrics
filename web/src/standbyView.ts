@@ -1,5 +1,7 @@
-import { readLyricLines, type DmLine, type Status } from './dmView';
+import { readLyricLines } from './dmView';
 import { Particles } from './particles';
+import { WordStack } from './standbyStack';
+import { jitter, lastStarted, tokenize, type Token } from './standbyWords';
 
 /**
  * Standby mode: a lock-screen clock, and the lyrics flying towards you one word at a time.
@@ -10,20 +12,16 @@ import { Particles } from './particles';
  * word emerges from the distance. Real CSS 3D (perspective + translateZ) does the travelling.
  * Specks of light (src/particles.ts) fly through the same space and rush past with each word.
  *
+ * Style 2 (src/standbyStack.ts) stacks the words instead: the one being sung big and gold in the
+ * middle, the one before it above, the next one waiting below as a highlighted block.
+ *
  * Like DM mode, the timings come from the (hidden) <am-lyrics> element. Syllables are joined back
  * into whole words; lines with only line timing get their words spread across the line.
  */
 
-interface Token {
-  text: string;
-  start: number;
-  end: number;
-}
-
 /** 0: the word being sung; 1–3: upcoming words, further and further away. */
 type Slot = 'spawn' | '0' | '1' | '2' | '3' | 'pass' | 'back';
 
-const LEAD_MS = 60; // the front word changes a touch before it's sung, like the main view
 const HOLD_MS = 1200; // keep the last word at the front this long into an instrumental gap
 const APPROACH_MS = 2500; // after a gap, the next words appear in the distance this early
 const QUEUE_SPAN_MS = 6000; // don't line up words that come after a long pause
@@ -39,6 +37,8 @@ export class StandbyView {
   private particleCanvas: HTMLCanvasElement;
   private camera = { perspective: 800, vx: 0, vy: 0 };
   private playing = false;
+  private style: 1 | 2 = 1;
+  private stack: WordStack;
 
   private trackKey: string | null = null;
   private tokens: Token[] = [];
@@ -62,13 +62,15 @@ export class StandbyView {
     this.notice = q('.sb-notice');
     this.particleCanvas = q<HTMLCanvasElement>('.sb-particles');
     this.particles = new Particles(this.particleCanvas, () => this.camera);
+    this.stack = new WordStack(q('.sb-stack'));
     // Lyrics font / text size / window size changed: re-fit the words in view.
-    new ResizeObserver(() => this.relayout()).observe(this.space);
+    new ResizeObserver(() => this.relayout()).observe(q('.sb-stage'));
     document.fonts?.addEventListener?.('loadingdone', () => this.relayout());
   }
 
   private relayout() {
     this.els.forEach((el, i) => this.place(el, i));
+    this.stack.relayout();
     this.readCamera();
     this.layoutClock();
   }
@@ -109,12 +111,21 @@ export class StandbyView {
     this.camera = { perspective: perspective || 800, vx: ox + a.left - b.left, vy: oy + a.top - b.top };
   }
 
+  /** Settings → Standby → Style. */
+  setStyle(style: number) {
+    const next = style === 2 ? 2 : 1;
+    if (next === this.style) return;
+    this.style = next;
+    this.clear();
+  }
+
   /** Call on every now-playing update. */
   setTrack(np: { trackKey: string; isPlaying: boolean } | null) {
     this.playing = !!np?.isPlaying;
     if (!np || np.trackKey === this.trackKey) return;
     this.trackKey = np.trackKey;
     this.tokens = [];
+    this.stack.setTokens([]);
     this.signature = '';
     this.clear();
   }
@@ -127,6 +138,10 @@ export class StandbyView {
       this.sync(host);
       this.paintClock();
       this.readCamera(); // text size or lyrics font may have changed
+    }
+    if (this.style === 2) {
+      this.stack.render(t);
+      return;
     }
     this.render(t);
     if (!reducedMotion()) this.particles.frame(this.playing);
@@ -155,6 +170,7 @@ export class StandbyView {
     if (sig === this.signature) return;
     this.signature = sig;
     this.tokens = status === 'ready' ? tokenize(lines) : [];
+    this.stack.setTokens(this.tokens);
     this.notice.hidden = status !== 'none' && status !== 'unsynced';
     this.notice.textContent = status === 'unsynced' ? "This song's lyrics aren't timed." : 'No lyrics for this song.';
     this.clear();
@@ -164,22 +180,7 @@ export class StandbyView {
     for (const el of this.els.values()) el.remove();
     this.els.clear();
     this.key = '';
-  }
-
-  /** Index of the last word starting by `t` (-1 if none). */
-  private lastStarted(t: number): number {
-    const tk = this.tokens;
-    let lo = 0;
-    let hi = tk.length - 1;
-    let i = -1;
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1;
-      if (tk[mid].start <= t + LEAD_MS) {
-        i = mid;
-        lo = mid + 1;
-      } else hi = mid - 1;
-    }
-    return i;
+    this.stack.clear();
   }
 
   private render(t: number) {
@@ -187,7 +188,7 @@ export class StandbyView {
     if (!tk.length) return;
 
     // Which word is at the front (if any), and which words wait behind it.
-    const i = this.lastStarted(t);
+    const i = lastStarted(tk, t);
     const singing = i >= 0 && t <= tk[i].end + HOLD_MS;
     const front = singing ? i : -1;
     const next = i + 1;
@@ -253,50 +254,3 @@ export class StandbyView {
 }
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** A steady pseudo-random number in [-1, 1] for each word. */
-function jitter(i: number): number {
-  const x = Math.sin(i * 12.9898 + 4.1414) * 43758.5453;
-  return (x - Math.floor(x)) * 2 - 1;
-}
-
-/** Whole words with start and end times, across all lines. */
-function tokenize(lines: DmLine[]): Token[] {
-  const out: Token[] = [];
-  for (const line of lines) {
-    const words: { text: string; start: number }[] = [];
-    if (line.words.length) {
-      // am-lyrics splits words into syllables; a word ends where a piece ends in a space.
-      let text = '';
-      let start = 0;
-      line.words.forEach((p, k) => {
-        if (!text) start = p.start;
-        text += p.text;
-        if (/\s$/.test(p.text) || k === line.words.length - 1) {
-          if (text.trim()) words.push({ text: text.trim(), start });
-          text = '';
-        }
-      });
-    } else {
-      for (const w of line.text.split(/\s+/)) if (w) words.push({ text: w, start: line.start });
-    }
-    if (!words.length) continue;
-
-    const lineEnd = line.end > line.start ? line.end : line.start + 600 * words.length;
-    // Line timing only: spread the words over the line, by length.
-    if (words.length > 1 && words.every((w) => w.start === words[0].start)) {
-      const total = words.reduce((n, w) => n + w.text.length + 1, 0);
-      let acc = 0;
-      for (const w of words) {
-        w.start = line.start + ((lineEnd - line.start) * acc) / total;
-        acc += w.text.length + 1;
-      }
-    }
-    words.forEach((w, k) => {
-      const end = k + 1 < words.length ? words[k + 1].start : lineEnd;
-      out.push({ text: w.text, start: w.start, end: Math.max(end, w.start + 150) });
-    });
-  }
-  out.sort((a, b) => a.start - b.start);
-  return out;
-}

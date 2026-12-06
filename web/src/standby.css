@@ -239,6 +239,235 @@ html[data-font='hindi'] .sb-word {
   color: rgb(255 255 255 / 0.6);
 }
 
+/* ---------- Style 2: word drum (src/standbyStack.ts) ---------- */
+
+.sb-stack {
+  position: absolute;
+  inset: 0;
+  display: none;
+  /* The camera for the drum (see .sb2-word). */
+  perspective: calc(var(--sb2-size) * 4.5);
+  perspective-origin: 50% 50%;
+  /* Warm gold words; the next word waits as an orange block with dark letters. */
+  --sb2-ink: #f6b955;
+  --sb2-block: #ff9e2c;
+  --sb2-block-ink: #1b1004;
+  --sb2-size: calc(clamp(54px, min(22vw, 13vh), 170px) * var(--text-scale, 1));
+  --lh: 1;
+}
+
+html[data-font='hindi'] .sb-stack {
+  --lh: 1.35;
+}
+
+html[data-sb-style='2'] .sb-stack {
+  display: block;
+}
+
+html[data-sb-style='2'] .sb-space,
+html[data-sb-style='2'] .sb-particles {
+  display: none;
+}
+
+/* Style 2's clock is small, at the top, and the screen goes nearly black behind the words. */
+html[data-sb-style='2'] .sb-clock {
+  margin-top: clamp(18px, 5vh, 56px);
+}
+
+html[data-sb-style='2'] .sb-time {
+  font-size: clamp(38px, min(9vw, 8.5vh), 88px);
+  font-weight: 600;
+}
+
+html[data-sb-style='2'] .sb-date {
+  font-size: clamp(11px, 1.5vh, 14px);
+}
+
+html.standby-mode[data-sb-style='2']:not(.oled) #app[data-state='playing'] .backdrop-art {
+  filter: blur(70px) saturate(1.3) brightness(0.32);
+}
+
+/* The words sit on the face of a drum that turns towards you, like a picker wheel lying on its
+   side: the next word waits low on the curve, rolls forward into the middle as it's sung, then
+   rolls on over the top and away. Each word is placed on the drum with
+   translateZ(-R) rotateX(angle) translateZ(R): turned by --a around an axis R behind the screen.
+   Changing --a animates the word along the arc, not in a straight line. */
+.sb2-word {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  white-space: nowrap;
+  font-family: var(--lyric-font);
+  font-size: var(--sb2-size);
+  font-weight: 750;
+  font-size-adjust: var(--lyric-adjust);
+  font-synthesis: var(--lyric-synthesis);
+  letter-spacing: -0.02em;
+  line-height: var(--lh);
+  color: var(--sb2-ink);
+  --fit: 1;
+  --dx: 0px;
+  --a: 0deg;
+  --s: 1;
+  --R: calc(1.36em * var(--lh));
+  transform: translate(-50%, -50%) translateX(var(--dx)) translateZ(calc(var(--R) * -1)) rotateX(var(--a))
+    translateZ(var(--R)) scale(calc(var(--s) * var(--fit)));
+  backface-visibility: hidden;
+  opacity: 0;
+  transition:
+    transform 0.62s cubic-bezier(0.3, 0.7, 0.2, 1),
+    opacity 0.45s ease,
+    filter 0.45s ease;
+  will-change: transform, opacity;
+}
+
+.sb2-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.14em;
+}
+
+.sb2-text {
+  padding: 0 0.1em;
+  border-radius: 0.07em;
+  background: transparent;
+  color: var(--sb2-ink);
+  text-shadow: 0 0 0.35em rgb(246 185 85 / 0.22);
+  transition:
+    background-color 0.4s ease,
+    color 0.4s ease,
+    text-shadow 0.4s ease;
+}
+
+.sb2-icon {
+  flex: none;
+  width: 0.62em;
+  height: 0.62em;
+  fill: var(--sb2-block);
+  color: var(--sb2-block);
+}
+
+/* Places on the drum. Positive angles are above the middle, negative below. The words either side
+   are also smaller, so the one being sung stands out. */
+.sb2-word[data-slot='cur'] {
+  opacity: 1;
+}
+
+.sb2-word[data-slot='prev'] {
+  --a: 38deg;
+  --s: 0.5;
+  opacity: 0.9;
+}
+
+.sb2-word[data-slot='next'] {
+  --a: -38deg;
+  --s: 0.5;
+  opacity: 1;
+}
+
+/* Out of sight under the drum, before rolling up into view. */
+.sb2-word[data-slot='spawn'] {
+  --a: -95deg;
+  --s: 0.4;
+  transition: none;
+}
+
+/* A line's first word, waiting in the middle before it's sung. */
+.sb2-word[data-slot='cue'] {
+  --s: 0.62;
+  opacity: 1;
+}
+
+/* Rolled over the top and away (also how a line leaves when the next one takes over). */
+.sb2-word[data-slot='up'],
+.sb2-word[data-slot='out'] {
+  --a: 95deg;
+  --s: 0.4;
+}
+
+.sb2-word[data-slot='out'] {
+  transition:
+    transform 0.62s cubic-bezier(0.3, 0.7, 0.2, 1),
+    opacity 0.4s ease 0.1s;
+}
+
+/* Long instrumental gap or a seek: fade where it stands. */
+.sb2-word[data-slot='fade'] {
+  filter: blur(8px);
+}
+
+.sb2-word[data-slot='next'] .sb2-text,
+.sb2-word[data-slot='cue'] .sb2-text,
+.sb2-word[data-slot='spawn'] .sb2-text {
+  background: var(--sb2-block);
+  color: var(--sb2-block-ink);
+  text-shadow: none;
+}
+
+/* While the drum turns, the letters smear vertically through horizontal slices and settle as the
+   word lands. */
+.sb2-word.moving .sb2-in {
+  animation: sb2-smear 0.5s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Rolling up into the top spot, the word leans back for a moment. */
+.sb2-word.moving[data-slot='prev'] .sb2-in {
+  animation-name: sb2-smear-up;
+}
+
+@keyframes sb2-smear {
+  0% {
+    transform: scaleY(1.55);
+    filter: blur(4px);
+    -webkit-mask-image: repeating-linear-gradient(to bottom, #000 0 0.07em, transparent 0.07em 0.1em);
+    mask-image: repeating-linear-gradient(to bottom, #000 0 0.07em, transparent 0.07em 0.1em);
+  }
+  38% {
+    transform: scaleY(1.12);
+    filter: blur(1.5px);
+    -webkit-mask-image: repeating-linear-gradient(to bottom, #000 0 0.07em, transparent 0.07em 0.1em);
+    mask-image: repeating-linear-gradient(to bottom, #000 0 0.07em, transparent 0.07em 0.1em);
+  }
+  40%,
+  100% {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes sb2-smear-up {
+  0% {
+    transform: scaleY(1.35) skewX(-12deg);
+    filter: blur(3px);
+  }
+  60% {
+    transform: skewX(-6deg);
+    filter: blur(0.5px);
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+
+/* A new line takes over: the old words flash orange as they roll away. */
+.sb2-word.moving[data-slot='out'] .sb2-text {
+  animation: sb2-flash 0.35s ease-out;
+}
+
+@keyframes sb2-flash {
+  0%,
+  35% {
+    background: var(--sb2-block);
+    color: var(--sb2-block-ink);
+    text-shadow: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* No travelling: words fade in and out where they stand. */
   .sb-word,
@@ -255,5 +484,12 @@ html[data-font='hindi'] .sb-word {
   }
   .sb-particles {
     display: none;
+  }
+  .sb2-word {
+    transition: opacity 0.3s ease;
+  }
+  .sb2-word.moving .sb2-in,
+  .sb2-word.moving .sb2-text {
+    animation: none;
   }
 }

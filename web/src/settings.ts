@@ -5,6 +5,8 @@ export const ACCENTS: Accent[] = ['teal', 'violet', 'rose', 'sunset'];
 export type LyricFont = 'default' | 'typewriter' | 'cursive' | 'serif' | 'hindi';
 export const FONTS: LyricFont[] = ['default', 'typewriter', 'cursive', 'serif', 'hindi'];
 
+export type StandbyStyle = 1 | 2;
+
 export interface Settings {
   /** Pure black background. */
   oled: boolean;
@@ -12,6 +14,8 @@ export interface Settings {
   dm: boolean;
   /** Lock-screen clock with the lyrics one word at a time (never on together with DM mode). */
   standby: boolean;
+  /** Standby mode look: 1 = words fly towards you in 3D, 2 = a stack of words that scrolls up. */
+  standbyStyle: StandbyStyle;
   /** Standby mode: show the time. */
   standbyClock: boolean;
   /** Standby mode: show the day and date above the time. */
@@ -43,6 +47,7 @@ const DEFAULTS: Settings = {
   oled: false,
   dm: false,
   standby: false,
+  standbyStyle: 1,
   standbyClock: true,
   standbyDate: true,
   accent: 'teal',

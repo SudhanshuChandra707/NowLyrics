@@ -242,6 +242,8 @@ function applySettings(next: Settings) {
   // Standby mode's clock and date can each be switched off.
   html.classList.toggle('sb-no-clock', !next.standbyClock);
   html.classList.toggle('sb-no-date', !next.standbyDate);
+  html.dataset.sbStyle = String(next.standbyStyle);
+  standby.setStyle(next.standbyStyle);
   html.dataset.accent = next.accent;
   html.dataset.font = next.font;
   html.style.setProperty('--text-scale', String(TEXT_SCALE[next.textSize]));
@@ -266,6 +268,9 @@ function applySettings(next: Settings) {
   }
   for (const b of settingsPanel.querySelectorAll<HTMLElement>('[data-action="view"]')) {
     b.setAttribute('aria-checked', String(b.dataset.value === view));
+  }
+  for (const b of settingsPanel.querySelectorAll<HTMLElement>('[data-action="sb-style"]')) {
+    b.setAttribute('aria-checked', String(b.dataset.value === String(next.standbyStyle)));
   }
 
   // Leaving full-screen mode or switching DM / Standby: bring the artwork back (and shrink zoomed lyrics).
@@ -342,6 +347,10 @@ const actions: Record<string, (btn?: HTMLElement) => void> = {
     if (value === 'classic' || value === 'dm' || value === 'standby') {
       applySettings({ ...settings, dm: value === 'dm', standby: value === 'standby' });
     }
+  },
+  'sb-style': (btn) => {
+    const value = Number(btn?.dataset.value);
+    if (value === 1 || value === 2) applySettings({ ...settings, standbyStyle: value });
   },
   accent: (btn) => {
     const value = btn?.dataset.value as Accent | undefined;

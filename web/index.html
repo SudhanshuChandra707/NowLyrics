@@ -159,6 +159,8 @@
         </div>
         <div class="sb-stage" aria-hidden="true">
           <div class="sb-space"></div>
+          <!-- Style 2: the words on a drum that turns towards you (see src/standbyStack.ts). -->
+          <div class="sb-stack"></div>
           <p class="sb-notice" hidden></p>
         </div>
       </section>
@@ -367,7 +369,7 @@
               Lyrics arrive as Instagram-style messages. In duets, the second singer replies.
             </p>
             <p class="group-note view-note" data-view-only="standby">
-              A clock, with the lyrics flying towards you one word at a time.
+              A clock, with the lyrics one word at a time: flying towards you, or rolling by on a turning drum.
             </p>
 
             <div class="card" data-view-only="classic">
@@ -387,6 +389,21 @@
                 </span>
                 <input type="checkbox" role="switch" class="switch" data-setting="hidePlayed" />
               </label>
+            </div>
+            <!-- Standby comes in two looks (html[data-sb-style], main.ts). -->
+            <div class="segmented sb-styles" role="radiogroup" aria-label="Standby style" data-view-only="standby">
+              <button role="radio" data-action="sb-style" data-value="1" aria-checked="true">
+                <svg class="seg-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 4.5 4 19.5M12 4.5l8 15M9.6 9h4.8M7.5 13.5h9" />
+                </svg>
+                <span class="sb-style-name">Style 1<span class="sb-style-hint">Fly-through</span></span>
+              </button>
+              <button role="radio" data-action="sb-style" data-value="2" aria-checked="false">
+                <svg class="seg-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 6.2q4-2 8 0M4.5 12h15M8 17.8q4 2 8 0" />
+                </svg>
+                <span class="sb-style-name">Style 2<span class="sb-style-hint">Rolling drum</span></span>
+              </button>
             </div>
             <div class="card" data-view-only="standby">
               <label class="row">
@@ -530,7 +547,7 @@
           <section class="group about">
             <h3>About</h3>
             <div class="about-card">
-              <p class="about-name"><span class="about-app">NowLyrics</span> <span class="about-version">1.3.0</span></p>
+              <p class="about-name"><span class="about-app">NowLyrics</span> <span class="about-version">1.3.1</span></p>
               <p class="about-by">
                 Made by Sudhanshu Chandra ·
                 <a href="https://github.com/SudhanshuChandra707" target="_blank" rel="noopener noreferrer">GitHub</a>

@@ -1247,6 +1247,29 @@ html:not([data-view='standby']) .settings [data-view-only='standby'] {
   color: var(--ink-faint);
 }
 
+/* Settings → Standby → Style 1 / Style 2, with what each looks like under its name. */
+.segmented.sb-styles {
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 10px;
+}
+
+.sb-style-name {
+  display: grid;
+  gap: 1px;
+  text-align: center;
+}
+
+.sb-style-hint {
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+
+.seg-icon .solid {
+  fill: currentColor;
+  stroke: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .backdrop-art {
     animation: none;
