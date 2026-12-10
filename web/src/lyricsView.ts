@@ -79,6 +79,40 @@ const FULLSCREEN_TWEAKS = `
   .no-lyrics {
     opacity: 0.55;
   }
+  /* Sung out (.nl-sung, see markSungLines): every word has finished, but am-lyrics keeps the line
+     active until the next one starts (up to 7 s later). Ease it into the look it will have once
+     the next line takes over, while it stays active so scrolling and the moods are unchanged.
+     The highlight colour is turned down through --lyplus-text-primary, which every wipe, glow and
+     finished word paints with; --nl-sung-fade is registered below so that colour can ease. */
+  .lyrics-line.active.nl-sung:not(.lyrics-gap) {
+    --nl-sung-fade: 45%; /* = --lyplus-text-secondary */
+    --lyplus-text-primary: color-mix(in srgb, var(--lyplus-lyrics-palette), transparent var(--nl-sung-fade));
+    opacity: 0.44;
+  }
+  /* Same opacity and blur as am-lyrics gives a line that is no longer active. */
+  .lyrics-container:not(.is-unsynced):not(.not-focused) .lyrics-line.active.nl-sung:not(.lyrics-gap) {
+    opacity: var(--lyric-distance-opacity, 0.46);
+  }
+  .lyrics-container.blur-inactive-enabled:not(.not-focused)
+    .lyrics-line.active.nl-sung:not(.lyrics-gap, [data-lyric-viewport='far']) {
+    filter: blur(var(--lyric-distance-blur, var(--lyplus-blur-amount)));
+  }
+  .lyrics-line.active.nl-sung .lyrics-line-container {
+    transform: scale(var(--lyric-line-rest-scale, var(--am-lyrics-inactive-scale)));
+  }
+  .lyrics-container:not(.reduced-motion) .lyrics-line.active.nl-sung:not(.lyrics-gap) {
+    transition:
+      opacity 0.8s ease,
+      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--lyrics-line-delay, 0ms),
+      filter 0.8s ease,
+      --nl-sung-fade 0.8s ease !important;
+  }
+  .lyrics-container:not(.reduced-motion) .lyrics-line.active.nl-sung .lyrics-line-container {
+    transition:
+      transform 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 0.3s ease,
+      color 0.3s ease !important;
+  }
   /* Moods (see wordMotion.ts). Words grow from just below their middle, like a lens. */
   :host(.moods) .lyrics-word {
     transform-origin: 50% 70%;
@@ -92,6 +126,10 @@ const FULLSCREEN_TWEAKS = `
   }
   :host(.mood-focus) .lyrics-line:not(.active)[data-focus-distance='2'] {
     opacity: 0.07 !important;
+  }
+  /* A sung-out line sinks to where it will sit once the next line starts. */
+  :host(.mood-focus) .lyrics-line.active.nl-sung:not(.lyrics-gap) {
+    opacity: 0.16 !important;
   }
   /* Credits footer stays in the app font whatever the Lyrics font is. */
   .lyrics-footer {
@@ -168,7 +206,9 @@ export class LyricsView {
 
   /** Called every animation frame. */
   tick(positionMs: number) {
-    if (this.el) this.el.currentTime = positionMs;
+    if (!this.el) return;
+    this.el.currentTime = positionMs;
+    markSungLines(this.el, positionMs);
   }
 
   private latest: NowPlaying | null = null;
@@ -207,6 +247,56 @@ function applyOptions(el: HTMLElement, o: LyricsOptions) {
   el.toggleAttribute('hide-played-lines', o.hidePlayed);
   el.classList.toggle('moods', anyMood(o.moods));
   el.classList.toggle('mood-focus', o.moods.focus);
+}
+
+// ---------- Lines that have been sung out ----------
+// am-lyrics keeps a line active (fully lit) until the next line starts whenever the gap is under
+// 7 s, so in a short instrumental break the last line stays highlighted after its last word has
+// ended. Mark such a line .nl-sung once all its words are done; the CSS above fades it to the
+// look of a line already sung. It keeps .active, so am-lyrics' scrolling, the moods and Focus
+// layout still treat it as the current line until the next one takes over.
+
+const SUNG = 'nl-sung';
+/** Let the last word's wipe finish before the line starts to fade. */
+const SUNG_GRACE_MS = 150;
+
+// Custom properties only transition when registered. Registration is document-wide, so it also
+// covers the shadow root. Without it (older engines) the sung colour simply switches.
+try {
+  CSS.registerProperty?.({ name: '--nl-sung-fade', syntax: '<percentage>', inherits: false, initialValue: '0%' });
+} catch {
+  // Already registered (hot reload).
+}
+
+/**
+ * When the last word of `line` ends, in ms, or null if the line has no word timings (line-timed
+ * lyrics just stay lit until the next line, as before). Includes background vocals.
+ * Read every frame, but only for the one or two active lines.
+ */
+function lineWordsEnd(line: HTMLElement): number | null {
+  if (line.querySelector('.lyrics-syllable.line-synced')) return null;
+  let end = -Infinity;
+  for (const syllable of line.querySelectorAll<HTMLElement>('.lyrics-syllable[data-end-time]')) {
+    const e = Number(syllable.dataset.endTime);
+    if (Number.isFinite(e) && e > end) end = e;
+  }
+  const start = Number(line.dataset.startTime) || 0;
+  return end > start ? end : null;
+}
+
+function markSungLines(el: HTMLElement, timeMs: number) {
+  const root = el.shadowRoot;
+  if (!root) return;
+  // Lines am-lyrics has let go of no longer need the mark.
+  for (const line of root.querySelectorAll<HTMLElement>(`.lyrics-line.${SUNG}:not(.active)`)) {
+    line.classList.remove(SUNG);
+  }
+  // Toggling both ways also un-marks a line when playback seeks back into it.
+  for (const line of root.querySelectorAll<HTMLElement>('.lyrics-line.active:not(.lyrics-gap):not(.lyrics-footer)')) {
+    const end = lineWordsEnd(line);
+    const sung = end !== null && timeMs >= end + SUNG_GRACE_MS;
+    if (line.classList.contains(SUNG) !== sung) line.classList.toggle(SUNG, sung);
+  }
 }
 
 function injectTweaks(el: HTMLElement) {

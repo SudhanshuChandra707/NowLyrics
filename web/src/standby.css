@@ -265,8 +265,15 @@ html[data-sb-style='2'] .sb-stack {
 }
 
 html[data-sb-style='2'] .sb-space,
-html[data-sb-style='2'] .sb-particles {
+html[data-sb-style='2'] .sb-particles,
+html[data-sb-style='3'] .sb-space,
+html[data-sb-style='3'] .sb-particles {
   display: none;
+}
+
+/* Clock and date both off: the drum gets the whole screen, so the words grow to match. */
+html.sb-no-clock.sb-no-date .sb-stack {
+  --sb2-size: calc(clamp(64px, min(27vw, 18vh), 250px) * var(--text-scale, 1));
 }
 
 /* Style 2's clock is small, at the top, and the screen goes nearly black behind the words. */

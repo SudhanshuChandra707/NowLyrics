@@ -5,7 +5,7 @@ export const ACCENTS: Accent[] = ['teal', 'violet', 'rose', 'sunset'];
 export type LyricFont = 'default' | 'typewriter' | 'cursive' | 'serif' | 'hindi';
 export const FONTS: LyricFont[] = ['default', 'typewriter', 'cursive', 'serif', 'hindi'];
 
-export type StandbyStyle = 1 | 2;
+export type StandbyStyle = 1 | 2 | 3;
 
 export interface Settings {
   /** Pure black background. */
@@ -14,7 +14,8 @@ export interface Settings {
   dm: boolean;
   /** Lock-screen clock with the lyrics one word at a time (never on together with DM mode). */
   standby: boolean;
-  /** Standby mode look: 1 = words fly towards you in 3D, 2 = a stack of words that scrolls up. */
+  /** Standby mode look: 1 = words fly towards you in 3D, 2 = words on a turning drum,
+   *  3 = poster: each word set in its own style and popped in a different way. */
   standbyStyle: StandbyStyle;
   /** Standby mode: show the time. */
   standbyClock: boolean;

@@ -161,6 +161,8 @@
           <div class="sb-space"></div>
           <!-- Style 2: the words on a drum that turns towards you (see src/standbyStack.ts). -->
           <div class="sb-stack"></div>
+          <!-- Style 3: each word set in its own style and popped in its own way (src/standbyPoster.ts). -->
+          <div class="sb-poster"></div>
           <p class="sb-notice" hidden></p>
         </div>
       </section>
@@ -369,7 +371,7 @@
               Lyrics arrive as Instagram-style messages. In duets, the second singer replies.
             </p>
             <p class="group-note view-note" data-view-only="standby">
-              A clock, with the lyrics one word at a time: flying towards you, or rolling by on a turning drum.
+              A clock, with the lyrics one word at a time: flying towards you, rolling by on a turning drum, or set like a poster.
             </p>
 
             <div class="card" data-view-only="classic">
@@ -403,6 +405,12 @@
                   <path d="M8 6.2q4-2 8 0M4.5 12h15M8 17.8q4 2 8 0" />
                 </svg>
                 <span class="sb-style-name">Style 2<span class="sb-style-hint">Rolling drum</span></span>
+              </button>
+              <button role="radio" data-action="sb-style" data-value="3" aria-checked="false">
+                <svg class="seg-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 6.5h9M17.5 4v16M4 12h5.5" /><rect x="4" y="15.5" width="9.5" height="4.5" rx="1" class="solid" />
+                </svg>
+                <span class="sb-style-name">Style 3<span class="sb-style-hint">Poster</span></span>
               </button>
             </div>
             <div class="card" data-view-only="standby">

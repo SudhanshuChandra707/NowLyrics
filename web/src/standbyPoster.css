@@ -1,0 +1,526 @@
+/* Standby mode, Style 3: poster (src/standbyPoster.ts). The view places every word (font size and
+   transform, set inline); this file gives each treatment its look and each pop its motion. */
+
+.sb-poster {
+  position: absolute;
+  inset: 0;
+  display: none;
+  /* White type and one accent: the bright accent for letters, the deep one for blocks. */
+  --sp-ink: #fff;
+  --sp-accent: var(--accent-2, #2bb3ad);
+  --sp-block: var(--accent, #1e8c88);
+  --sp-paper: #f3f1ec;
+  --sp-paper-ink: #0b0b0e;
+  /* Poster-tight lines for Inter capitals; fonts with taller ascenders get more room. */
+  --sp-lh: 0.9;
+  --sp-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[data-sb-style='3'] .sb-poster {
+  display: block;
+}
+
+html[data-font='serif'] .sb-poster,
+html[data-font='typewriter'] .sb-poster {
+  --sp-lh: 1;
+}
+
+html[data-font='cursive'] .sb-poster {
+  --sp-lh: 1.2;
+}
+
+/* Devanagari matras need room above and below. */
+html[data-font='hindi'] .sb-poster {
+  --sp-lh: 1.45;
+}
+
+/* Like Style 2: a small clock at the top, and the artwork darkened so the type stands out. */
+html[data-sb-style='3'] .sb-clock {
+  margin-top: clamp(18px, 5vh, 56px);
+}
+
+html[data-sb-style='3'] .sb-time {
+  font-size: clamp(38px, min(9vw, 8.5vh), 88px);
+  font-weight: 600;
+}
+
+html[data-sb-style='3'] .sb-date {
+  font-size: clamp(11px, 1.5vh, 14px);
+}
+
+html.standby-mode[data-sb-style='3']:not(.oled) #app[data-state='playing'] .backdrop-art {
+  filter: blur(70px) saturate(1.3) brightness(0.36);
+}
+
+/* ---------- A composition and its words ---------- */
+
+.sp-comp {
+  position: absolute;
+  inset: 0;
+}
+
+/* Placed by the view: translate (and rotate, for a side word) about the top-left corner. */
+.sp-w {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  white-space: nowrap;
+  font-family: var(--lyric-font);
+  font-weight: 850;
+  font-size-adjust: var(--lyric-adjust);
+  font-synthesis: var(--lyric-synthesis);
+  letter-spacing: var(--lyric-tracking);
+  line-height: var(--sp-lh);
+  text-transform: uppercase;
+  color: var(--sp-ink);
+  /* Not sung yet: laid out (so the block never shifts) but invisible. */
+  opacity: 0;
+  --dir: 1;
+}
+
+/* Joined letters don't survive capitals. */
+html[data-font='cursive'] .sp-w {
+  text-transform: none;
+}
+
+.sp-in {
+  display: inline-block;
+  transform-origin: 50% 60%;
+}
+
+/* The word being sung is full white with a glow; the ones before it step back. */
+.sp-w.on {
+  opacity: 1;
+}
+
+.sp-w.past {
+  opacity: 0.38;
+  transition: opacity 0.6s ease;
+}
+
+.sp-w.cur .sp-in {
+  text-shadow: 0 0 0.3em rgb(255 255 255 / 0.32);
+}
+
+/* ---------- Treatments ---------- */
+
+.sp-w[data-tr='accent'] .sp-in {
+  color: var(--sp-accent);
+}
+
+.sp-w.cur[data-tr='accent'] .sp-in {
+  text-shadow: 0 0 0.35em color-mix(in srgb, var(--sp-accent) 55%, transparent);
+}
+
+/* Outline only (an SVG filter traces the letters, set by the view in --sp-outline). While it's
+   sung a solid copy wipes in across it over the word's length (--wd); after, it empties again. */
+.sp-w[data-tr='outline'] .sp-in {
+  position: relative;
+}
+
+.sp-t {
+  filter: var(--sp-outline, none);
+}
+
+.sp-fill {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(-0.3em 100% -0.3em -0.3em);
+  transition: clip-path 0.35s ease;
+}
+
+.sp-w.cur .sp-fill {
+  clip-path: inset(-0.3em);
+  transition: clip-path var(--wd, 0.6s) cubic-bezier(0.4, 0, 0.6, 1) calc(var(--pd, 0s) + 0.15s);
+}
+
+.sp-w.cur[data-tr='outline'] .sp-t {
+  text-shadow: none;
+}
+
+.sp-w.past[data-tr='outline'] {
+  opacity: 0.55;
+}
+
+/* On a block of the accent colour. */
+.sp-w[data-tr='block'] .sp-in,
+.sp-w[data-tr='knock'] .sp-in {
+  padding: 0.07em 0.16em 0.05em;
+  border-radius: 0.03em;
+  background: var(--sp-block);
+}
+
+/* Knocked out: dark letters on a white block. */
+.sp-w[data-tr='knock'] .sp-in {
+  background: var(--sp-paper);
+  color: var(--sp-paper-ink);
+}
+
+.sp-w.cur[data-tr='block'] .sp-in {
+  text-shadow: none;
+  box-shadow: 0 0 0.45em color-mix(in srgb, var(--sp-block) 60%, transparent);
+}
+
+.sp-w.cur[data-tr='knock'] .sp-in {
+  text-shadow: none;
+  box-shadow: 0 0 0.45em rgb(255 255 255 / 0.28);
+}
+
+/* Alone on its row, a block becomes a band across the whole composition. */
+.sp-w.band .sp-in {
+  display: block;
+  text-align: center;
+}
+
+/* Small words as tiny spaced-out capitals, on the top-left of the next word. */
+.sp-w[data-tr='label'] {
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: rgb(255 255 255 / 0.85);
+}
+
+/* Small as it is, a label being sung still has to read as the focus. */
+.sp-w.cur[data-tr='label'] .sp-in {
+  color: var(--sp-accent);
+}
+
+/* ---------- Pop-ins ----------
+   Each word names its animation in --sp-anim (letter by letter: --sp-l-anim on each letter). The
+   fill is "backwards" so a waiting word stays hidden through its delay, and the end state (clip
+   paths) drops away once it lands. --pd: a new composition waits for the old one to clear. */
+
+.sp-w[data-pop='pop'] {
+  --sp-anim: sp-pop 0.5s ease-out;
+}
+.sp-w[data-pop='slide'] {
+  --sp-anim: sp-slide 0.55s var(--sp-ease);
+}
+.sp-w[data-pop='rise'] {
+  --sp-anim: sp-rise 0.6s var(--sp-ease);
+}
+.sp-w[data-pop='wipe'] {
+  --sp-anim: sp-wipe 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.sp-w[data-pop='flip'] {
+  --sp-anim: sp-flip 0.6s ease-out;
+}
+.sp-w[data-pop='slam'] {
+  --sp-anim: sp-slam 0.45s linear;
+}
+.sp-w[data-pop='glitch'] {
+  --sp-anim: sp-glitch 0.5s linear;
+}
+.sp-w[data-pop='fade'] {
+  --sp-anim: sp-fade-up 0.4s var(--sp-ease);
+}
+.sp-w[data-pop='letters'] {
+  --sp-anim: none;
+  --sp-l-anim: sp-letter 0.42s var(--sp-ease);
+}
+
+/* Shown all at once (after a seek, or resuming mid-line): just fade in. */
+.sp-w.quiet {
+  --sp-anim: sp-fade 0.35s ease;
+  --sp-l-anim: none;
+}
+
+.sp-w.on .sp-in {
+  animation: var(--sp-anim, none);
+  animation-delay: var(--pd, 0s);
+  animation-fill-mode: backwards;
+}
+
+.sp-l {
+  display: inline-block;
+}
+
+.sp-w.on .sp-l {
+  animation: var(--sp-l-anim, none);
+  animation-delay: calc(var(--pd, 0s) + var(--d, 0ms));
+  animation-fill-mode: backwards;
+}
+
+/* Scale up past full size and settle. */
+@keyframes sp-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  80% {
+    transform: scale(0.97);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* In from the side (--dir: 1 left, -1 right), leaning into the move. */
+@keyframes sp-slide {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--dir) * -0.9em)) skewX(calc(var(--dir) * 12deg));
+  }
+}
+
+/* Up out of a mask: the clip stays where the word will be while the word moves up through it. */
+@keyframes sp-rise {
+  from {
+    transform: translateY(110%);
+    clip-path: inset(-110% -0.3em 110% -0.3em);
+  }
+  to {
+    transform: none;
+    clip-path: inset(0 -0.3em 0 -0.3em);
+  }
+}
+
+/* Revealed from one side (--dir), with a small push. */
+@keyframes sp-wipe {
+  from {
+    transform: translateX(calc(var(--dir) * -0.12em));
+    clip-path: inset(
+      -0.3em max(-0.3em, calc(var(--dir) * 100%)) -0.3em max(-0.3em, calc(var(--dir) * -100%))
+    );
+  }
+  to {
+    transform: none;
+    clip-path: inset(-0.3em);
+  }
+}
+
+/* Swings up from lying flat, like a flap, overshooting a little. */
+@keyframes sp-flip {
+  0% {
+    opacity: 0;
+    transform: perspective(5em) rotateX(-100deg);
+  }
+  60% {
+    opacity: 1;
+    transform: perspective(5em) rotateX(14deg);
+  }
+  100% {
+    transform: perspective(5em) rotateX(0deg);
+  }
+}
+
+/* Dropped onto the page from above: big and blurred, speeding up, then a hard landing. */
+@keyframes sp-slam {
+  0% {
+    opacity: 0;
+    transform: scale(2.4);
+    filter: blur(6px);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(0.93);
+    filter: blur(0);
+    animation-timing-function: ease-out;
+  }
+  72% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* Torn slices and a colour split that snap together. */
+@keyframes sp-glitch {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+    transform: translateX(-0.08em) skewX(-10deg);
+    clip-path: inset(0 -0.3em 62% -0.3em);
+    text-shadow:
+      0.07em 0 var(--sp-accent),
+      -0.07em 0 rgb(255 255 255 / 0.7);
+  }
+  22% {
+    transform: translateX(0.06em);
+    clip-path: inset(38% -0.3em 18% -0.3em);
+  }
+  36% {
+    transform: translateX(-0.04em);
+    clip-path: inset(8% -0.3em 54% -0.3em);
+  }
+  50% {
+    transform: translateX(0.03em);
+    clip-path: inset(66% -0.3em 0 -0.3em);
+  }
+  64% {
+    transform: none;
+    clip-path: inset(-0.3em);
+    text-shadow:
+      0.03em 0 var(--sp-accent),
+      -0.03em 0 rgb(255 255 255 / 0.7);
+  }
+  100% {
+    clip-path: inset(-0.3em);
+    text-shadow: none;
+  }
+}
+
+@keyframes sp-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+}
+
+@keyframes sp-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Each letter springs up in turn (delays set per letter). */
+@keyframes sp-letter {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em) scaleY(1.35);
+  }
+}
+
+/* A slammed word lands hard enough to shake the page. Starts as the slam lands. */
+.sp-comp.shake {
+  animation: sp-shake 0.34s linear calc(var(--pd, 0s) + 0.2s);
+}
+
+@keyframes sp-shake {
+  20% {
+    translate: -0.8vmin 0.5vmin;
+  }
+  40% {
+    translate: 0.6vmin -0.4vmin;
+  }
+  60% {
+    translate: -0.35vmin 0.25vmin;
+  }
+  80% {
+    translate: 0.15vmin 0;
+  }
+}
+
+/* A short accent rule over the block, drawn in as the first word lands. */
+.sp-rule {
+  position: absolute;
+  background: var(--sp-accent);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  opacity: 0;
+  transition:
+    transform 0.7s var(--sp-ease) var(--pd, 0s),
+    opacity 0.3s ease var(--pd, 0s);
+}
+
+.sp-rule.on {
+  transform: none;
+  opacity: 0.9;
+}
+
+/* ---------- Leaving ---------- */
+
+.sp-comp.out[data-exit='lift'] {
+  animation: sp-out-lift 0.5s cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+
+.sp-comp.out[data-exit='drop'] {
+  animation: sp-out-drop 0.5s cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+
+.sp-comp.out[data-exit='wipe'] {
+  animation: sp-out-wipe 0.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+/* Every word flies off on its own path (--ex/--ey, set by the view), one after another. */
+.sp-comp.out[data-exit='scatter'] .sp-w {
+  animation: sp-out-scatter 0.55s cubic-bezier(0.5, 0, 0.75, 0) calc(var(--k) * 30ms) forwards;
+}
+
+.sp-comp.out[data-exit='scatter'] .sp-rule {
+  opacity: 0;
+}
+
+/* An instrumental gap: the line fades where it stands. */
+.sp-comp.out[data-exit='fade'] {
+  animation: sp-out-fade 0.85s ease forwards;
+}
+
+@keyframes sp-out-lift {
+  to {
+    opacity: 0;
+    transform: translateY(-7%);
+  }
+}
+
+@keyframes sp-out-drop {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+    filter: blur(8px);
+  }
+}
+
+@keyframes sp-out-wipe {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 0 0 100%);
+    transform: translateX(4%);
+  }
+}
+
+@keyframes sp-out-scatter {
+  to {
+    opacity: 0;
+    translate: var(--ex) var(--ey);
+  }
+}
+
+@keyframes sp-out-fade {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+/* ---------- Reduced motion: words fade in and out where they stand ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-w[data-pop],
+  .sp-w.quiet {
+    --sp-anim: sp-fade 0.3s ease;
+    --sp-l-anim: none;
+  }
+  .sp-comp.shake {
+    animation: none;
+  }
+  .sp-rule {
+    transform: none;
+    transition: opacity 0.3s ease;
+  }
+  .sp-comp.out[data-exit] {
+    animation: sp-out-plain 0.35s ease forwards;
+  }
+  .sp-comp.out[data-exit] .sp-w {
+    animation: none;
+  }
+  .sp-w.cur .sp-fill {
+    transition: none;
+  }
+}
+
+@keyframes sp-out-plain {
+  to {
+    opacity: 0;
+  }
+}

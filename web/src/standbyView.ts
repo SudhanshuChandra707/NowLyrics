@@ -1,5 +1,6 @@
 import { readLyricLines } from './dmView';
 import { Particles } from './particles';
+import { PosterView } from './standbyPoster';
 import { WordStack } from './standbyStack';
 import { jitter, lastStarted, tokenize, type Token } from './standbyWords';
 
@@ -37,8 +38,9 @@ export class StandbyView {
   private particleCanvas: HTMLCanvasElement;
   private camera = { perspective: 800, vx: 0, vy: 0 };
   private playing = false;
-  private style: 1 | 2 = 1;
+  private style: 1 | 2 | 3 = 1;
   private stack: WordStack;
+  private poster: PosterView;
 
   private trackKey: string | null = null;
   private tokens: Token[] = [];
@@ -63,6 +65,7 @@ export class StandbyView {
     this.particleCanvas = q<HTMLCanvasElement>('.sb-particles');
     this.particles = new Particles(this.particleCanvas, () => this.camera);
     this.stack = new WordStack(q('.sb-stack'));
+    this.poster = new PosterView(q('.sb-poster'));
     // Lyrics font / text size / window size changed: re-fit the words in view.
     new ResizeObserver(() => this.relayout()).observe(q('.sb-stage'));
     document.fonts?.addEventListener?.('loadingdone', () => this.relayout());
@@ -71,6 +74,7 @@ export class StandbyView {
   private relayout() {
     this.els.forEach((el, i) => this.place(el, i));
     this.stack.relayout();
+    this.poster.relayout();
     this.readCamera();
     this.layoutClock();
   }
@@ -113,7 +117,7 @@ export class StandbyView {
 
   /** Settings → Standby → Style. */
   setStyle(style: number) {
-    const next = style === 2 ? 2 : 1;
+    const next = style === 2 || style === 3 ? style : 1;
     if (next === this.style) return;
     this.style = next;
     this.clear();
@@ -126,6 +130,7 @@ export class StandbyView {
     this.trackKey = np.trackKey;
     this.tokens = [];
     this.stack.setTokens([]);
+    this.poster.setTokens([]);
     this.signature = '';
     this.clear();
   }
@@ -141,6 +146,10 @@ export class StandbyView {
     }
     if (this.style === 2) {
       this.stack.render(t);
+      return;
+    }
+    if (this.style === 3) {
+      this.poster.render(t);
       return;
     }
     this.render(t);
@@ -171,6 +180,7 @@ export class StandbyView {
     this.signature = sig;
     this.tokens = status === 'ready' ? tokenize(lines) : [];
     this.stack.setTokens(this.tokens);
+    this.poster.setTokens(this.tokens);
     this.notice.hidden = status !== 'none' && status !== 'unsynced';
     this.notice.textContent = status === 'unsynced' ? "This song's lyrics aren't timed." : 'No lyrics for this song.';
     this.clear();
@@ -181,6 +191,7 @@ export class StandbyView {
     this.els.clear();
     this.key = '';
     this.stack.clear();
+    this.poster.clear();
   }
 
   private render(t: number) {

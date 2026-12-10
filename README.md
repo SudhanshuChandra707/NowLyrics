@@ -34,6 +34,11 @@ instead: the word being sung big and gold in the middle, the one before it tippe
 top, and the next one waiting underneath as an orange block. Each word rolls into place with a
 quick sliced smear, and a new line flashes the old words away.
 
+**Style 3** (Poster) sets each line like an animated gig poster: huge words filling a row, words
+running up the side, words on colour bands or knocked out of a white block, outlines that fill
+in as they're sung, and small labels, each popping in its own way (a slam, a flip, a wipe, letter
+by letter, a glitch and more).
+
 <p align="center">
   <img src="docs/screenshots/windows-standby.jpg" alt="Standby mode on Windows: a frosted-glass clock and date at the top, the word being sung large in the centre, the next words smaller above it, a sung word blurring past, and light streaks flying outwards over the blurred album art" width="860">
 </p>

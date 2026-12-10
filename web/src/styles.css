@@ -1249,7 +1249,7 @@ html:not([data-view='standby']) .settings [data-view-only='standby'] {
 
 /* Settings → Standby → Style 1 / Style 2, with what each looks like under its name. */
 .segmented.sb-styles {
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   margin-bottom: 10px;
 }
 

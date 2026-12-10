@@ -350,7 +350,7 @@ const actions: Record<string, (btn?: HTMLElement) => void> = {
   },
   'sb-style': (btn) => {
     const value = Number(btn?.dataset.value);
-    if (value === 1 || value === 2) applySettings({ ...settings, standbyStyle: value });
+    if (value === 1 || value === 2 || value === 3) applySettings({ ...settings, standbyStyle: value });
   },
   accent: (btn) => {
     const value = btn?.dataset.value as Accent | undefined;
